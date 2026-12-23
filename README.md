@@ -289,7 +289,8 @@ import { compileDefinition, checkDefinition } from "@kokotu0/rjsf-form-builder/c
 | `fieldsOf(definition)` `kindsOf(definition)` | 항목 목록, `Map<키, 종류>`(`locked` 에 넘길 수 있음) |
 | `tidyRules(definition)` | 없는 항목을 뺀 규칙 |
 | `fieldJsonSchema(field)` `fieldUiSchema(field)` `ruleSchema(rules)` | `compileDefinition` 의 조각 |
-| `isFilled(value)` `hasOptions(kind)` `defaultKey(n)` | 빈 값인지, 선택지를 쓰는 종류인지, 기본 키 |
+| `isFilled(value)` `hasOptions(kind)` `defaultKey(n)` | 값이 있는지, 선택지를 쓰는 종류인지, 기본 키 |
+| `uid()` | 정의를 손으로 만들 때 쓰는 임의 id. `/compile` 에만 있습니다 |
 
 상수는 `FIELD_KINDS`(모든 종류), `TEXT_LIMITS`(글자 수 기본과 최대), `PHONE_PATTERN`, `FORM_STATE_BEHAVIOR` 입니다.
 편집기에 보이는 이름 `KIND_LABELS` `SECTION_TYPE_LABELS` `SELECT_DISPLAY_LABELS` 는 루트에만 있습니다.

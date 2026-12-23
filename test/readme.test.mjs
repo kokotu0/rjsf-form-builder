@@ -5,6 +5,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { after, test } from "node:test"
 
+import * as compile from "../dist/compile.mjs"
 import { closeDom, pkg } from "./dom.mjs"
 
 after(closeDom)
@@ -14,7 +15,7 @@ const readme = read("README.md")
 const has = (name) => new RegExp(`(^|[^\\w])${name}([^\\w]|$)`).test(readme)
 
 test("내보내는 이름이 모두 README 에 있다", () => {
-  assert.deepEqual(Object.keys(pkg).filter((name) => !has(name)), [])
+  assert.deepEqual([...Object.keys(pkg), ...Object.keys(compile)].filter((name) => !has(name)), [])
 })
 
 test("props · 옵션 · 돌려주는 것이 모두 README 에 있다", () => {
