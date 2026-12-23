@@ -7,14 +7,24 @@
   "types": "dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.js"
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
     },
     "./compile": {
-      "types": "./dist/compile.d.ts",
-      "import": "./dist/compile.mjs",
-      "require": "./dist/compile.js"
+      "import": {
+        "types": "./dist/compile.d.mts",
+        "default": "./dist/compile.mjs"
+      },
+      "require": {
+        "types": "./dist/compile.d.ts",
+        "default": "./dist/compile.js"
+      }
     }
   },
   "files": [
