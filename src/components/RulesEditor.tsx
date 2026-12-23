@@ -20,7 +20,7 @@ export const RulesEditor = ({ rules, fields, onChange }: RulesEditorProps) => {
   return (
     <Box>
       <Typography variant="subtitle2">규칙</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+      <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
         고른 항목 중 하나는 꼭 입력해야 합니다. 예: 전화번호나 이메일 중 하나.
       </Typography>
       <Stack spacing={1}>

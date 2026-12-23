@@ -40,7 +40,7 @@ function OptionsEditor({ options, onChange }: { options: FieldOption[]; onChange
   }
   return (
     <Box>
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="caption" sx={{ color: "text.secondary" }}>
         선택지
       </Typography>
       <Stack spacing={0.75} sx={{ mt: 0.5 }}>
@@ -138,15 +138,15 @@ export const FieldEditor = ({
             {field.schema.title.trim() || "제목 없음"}
           </Typography>
           {field.required && (
-            <Typography variant="caption" color="error.main" sx={{ flexShrink: 0 }}>
+            <Typography variant="caption" sx={{ color: "error.main", flexShrink: 0 }}>
               필수
             </Typography>
           )}
-          <Typography variant="caption" color="text.secondary" noWrap sx={{ flexShrink: 0 }}>
+          <Typography variant="caption" noWrap sx={{ color: "text.secondary", flexShrink: 0 }}>
             {KIND_LABELS[kind]}
           </Typography>
           {showKey && (
-            <Typography variant="caption" color="text.disabled" sx={{ fontFamily: "monospace", flexShrink: 0 }}>
+            <Typography variant="caption" sx={{ color: "text.disabled", fontFamily: "monospace", flexShrink: 0 }}>
               {field.name}
             </Typography>
           )}

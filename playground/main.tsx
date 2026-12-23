@@ -83,7 +83,7 @@ function Playground({ initial, onSave, onStart }: { initial?: FormDefinition; on
         <Button size="small" onClick={() => onStart(emptyDefinition())}>
           빈 양식으로
         </Button>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{ color: "text.secondary" }}>
           잠긴 항목 {builder.locked.size}개
         </Typography>
       </Stack>
@@ -108,7 +108,7 @@ function Playground({ initial, onSave, onStart }: { initial?: FormDefinition; on
                   입력 비우기
                 </Button>
                 {checked !== null && (
-                  <Typography variant="body2" color={checked ? "success.main" : "error.main"}>
+                  <Typography variant="body2" sx={{ color: checked ? "success.main" : "error.main" }}>
                     {checked ? "통과" : "오류가 있습니다"}
                   </Typography>
                 )}
