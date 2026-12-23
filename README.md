@@ -50,12 +50,13 @@ FormDefinition { id, nextKey, sections, rules }
 - **`kind`** 가 항목 종류입니다: `text` `textarea` `phone` `email` `number` `integer` `date` `select` `multiselect` `checkbox`.
 - **선택지는 `{ value, label }` 입니다.** 값은 처음 이름으로 정하고, 이름을 바꿔도 값은 그대로입니다.
   `select` 는 `oneOf: [{ const, title }]`, `multiselect` 는 `items.oneOf` 와 `uniqueItems` 로 바뀝니다.
-- **루트 `required`** 는 항목의 `required` 에서 만듭니다.
+- **루트 `required`** 는 항목의 `required` 에서 만듭니다. `required` 는 키가 있는지만 보므로 필수인 글에는 `minLength: 1`,
+  여러 개 선택에는 `minItems: 1`, 체크에는 `enum: [true]` 를 함께 싣습니다. 필수 체크는 "꼭 체크해야 함"(예: 동의)입니다.
 - **`extra`** 의 `x-` 로 시작하는 설정을 항목 스키마에 그대로 싣습니다. 예: `{ "x-summary": "lead" }`.
 - **전화번호** 는 입력한 그대로 둡니다. 숫자, `+`, `-`, 괄호, 점, 빈칸을 받습니다(`PHONE_PATTERN`).
-- **글 길이**: `text` 는 기본 200자(최대 2000), `textarea` 는 기본 5000자(최대 20000).
+- **글 길이**: `text` 는 기본 200자(최대 2000), `textarea` 는 기본 5000자(최대 20000). 1 보다 작으면 기본값을 쓰고 최대를 넘으면 최대로 자릅니다.
 - **규칙 `oneOfRequired`**: 고른 항목 중 하나는 값이 있어야 합니다. 스키마에는 루트 `anyOf`
-  (규칙이 여럿이면 `allOf` 안의 `anyOf`)와 `x-rules` 로 들어갑니다. 서버는 스키마 그대로 검사하면 됩니다.
+  (규칙이 여럿이면 `allOf` 안의 `anyOf`)와 `x-rules` 로 들어갑니다. 없는 항목을 가리키는 키는 빼고, 남는 항목이 없는 규칙은 싣지 않습니다.
   RJSF 6 은 루트 `anyOf` 를 고르기 상자로 그리므로, `FormView` 는 `renderSchema` 로 빼고 그린 뒤
   `rulesValidate` 로 같은 규칙을 검사합니다.
 
@@ -111,6 +112,25 @@ import { compileDefinition, checkDefinition } from "@kokotu0/rjsf-form-builder/c
 ```
 
 `/compile` 은 React 를 가져오지 않습니다. 서버 쪽 시험이나 node 에서 씁니다.
+
+## 서버에서 검사
+
+저장한 `jsonSchema` 를 그대로 씁니다. ajv 는 기본 설정이 `x-rules` 를 모르는 키워드로 막으므로 `strict: false` 가 필요합니다.
+
+```ts
+import Ajv from "ajv"
+import addFormats from "ajv-formats"
+
+const ajv = new Ajv({ allErrors: true, strict: false })
+addFormats(ajv) // 없으면 이메일 · 날짜를 검사하지 않는다
+const validate = ajv.compile(jsonSchema)
+if (!validate(data)) console.log(validate.errors)
+```
+
+- Python 의 `jsonschema` 는 `x-` 설정을 그냥 지나칩니다. 이메일 · 날짜는 `format_checker` 를 넘겨야 봅니다.
+- 규칙의 `anyOf` 는 키가 있는지만 봅니다. 여러 개 선택을 모두 풀면 `FormView` 도 빈 목록을 넘기므로, 화면과 같은 기준으로 보려면
+  `brokenRules(jsonSchema["x-rules"] ?? [], data)` 를 함께 부르세요. 어긴 규칙을 돌려줍니다.
+- 스키마에 없는 키는 막지 않습니다. 막으려면 `{ ...jsonSchema, additionalProperties: false }` 로 검사하세요.
 
 ## 0.1 에서 바뀐 것 (0.2.0)
 

@@ -15,13 +15,16 @@ export const ERROR_MESSAGES: Record<string, Message> = {
   format: (e) => (e.params?.format === "email" ? "이메일 주소를 확인해 주세요." : e.params?.format === "date" ? "날짜를 확인해 주세요." : "형식을 확인해 주세요."),
   pattern: (e) => (e.params?.pattern === PHONE_PATTERN ? "전화번호를 확인해 주세요. 숫자, +, -, 빈칸만 씁니다." : "형식을 확인해 주세요."),
   maxLength: (e) => `${count(e.params?.limit)}자까지 입력할 수 있습니다.`,
-  minLength: (e) => `${count(e.params?.limit)}자 이상 입력해 주세요.`,
+  minLength: (e) => (e.params?.limit === 1 ? "입력해 주세요." : `${count(e.params?.limit)}자 이상 입력해 주세요.`),
   minimum: (e) => `${count(e.params?.limit)} 이상으로 입력해 주세요.`,
   maximum: (e) => `${count(e.params?.limit)} 이하로 입력해 주세요.`,
   type: (e) => (e.params?.type === "integer" ? "정수를 입력해 주세요." : e.params?.type === "number" ? "숫자를 입력해 주세요." : "값의 형식을 확인해 주세요."),
   oneOf: () => "목록에서 골라 주세요.",
   const: () => "목록에서 골라 주세요.",
-  enum: () => "목록에서 골라 주세요.",
+  // 필수 체크는 enum: [true] 다
+  enum: (e) => (String(e.params?.allowedValues) === "true" ? "체크해 주세요." : "목록에서 골라 주세요."),
+  minItems: (e) => `${count(e.params?.limit)}개 이상 골라 주세요.`,
+  maxItems: (e) => `${count(e.params?.limit)}개까지 고를 수 있습니다.`,
   uniqueItems: () => "같은 선택지를 두 번 고를 수 없습니다.",
 }
 
