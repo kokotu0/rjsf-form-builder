@@ -9,7 +9,7 @@ const put = (name, value) => Object.defineProperty(globalThis, name, { value, co
 put("window", window)
 put("document", window.document)
 put("navigator", window.navigator)
-for (const name of Object.getOwnPropertyNames(window)) if (/^(HTML|SVG|DOM|Node|Element|Event|Mutation|Keyboard|Mouse|Focus|Input|getComputedStyle|(request|cancel)AnimationFrame)/.test(name) && !(name in globalThis)) put(name, window[name])
+for (const name of Object.getOwnPropertyNames(window)) if (/^(HTML|SVG|DOM|Document|ShadowRoot|Node|Element|Event|Mutation|Keyboard|Mouse|Focus|Input|getComputedStyle|(request|cancel)AnimationFrame)/.test(name) && !(name in globalThis)) put(name, window[name])
 put("IS_REACT_ACT_ENVIRONMENT", true)
 
 export const React = (await import("react")).default
