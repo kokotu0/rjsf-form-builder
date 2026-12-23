@@ -9,7 +9,7 @@ import { ImageModal } from "./ImageModal"
 import { SortableFieldEditor } from "./SortableFieldEditor"
 import { useDrag } from "./drag"
 import { useIcons } from "./icons"
-import { DragHandle, ToolButton, readableHelp, tapHeight } from "./parts"
+import { DragHandle, ToolButton, tapHeight } from "./parts"
 
 export interface SectionEditorProps {
   section: SectionDefinition
@@ -96,10 +96,11 @@ export const SectionEditor = ({
         <Stack spacing={1} sx={{ gridArea: "form", minWidth: 0 }}>
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
             {sectionTypes.length > 1 && (
-              <TextField select size="small" label="섹션 종류" disabled={!canChangeType} helperText={canChangeType ? undefined : "항목이 든 섹션이 하나뿐이라 바꿀 수 없습니다."} slotProps={readableHelp} value={section.type} onChange={(e) => onUpdate(section.id, { type: e.target.value as SectionType })} sx={{ flex: "1 1 110px" }}>
+              <TextField select size="small" label="섹션 종류" value={section.type} onChange={(e) => onUpdate(section.id, { type: e.target.value as SectionType })} sx={{ flex: "1 1 110px" }}>
                 {(sectionTypes.includes(section.type) ? sectionTypes : [section.type, ...sectionTypes]).map((t) => (
-                  <MenuItem key={t} value={t}>
+                  <MenuItem key={t} value={t} disabled={!canChangeType && t !== section.type}>
                     {SECTION_TYPE_LABELS[t]}
+                    {!canChangeType && t !== section.type && " (항목을 옮길 다른 섹션이 없습니다)"}
                   </MenuItem>
                 ))}
               </TextField>
