@@ -7,6 +7,7 @@ import { FIELD_KINDS } from "./compile"
 import { useFormBuilder } from "./useFormBuilder"
 import { RulesEditor, SortableSectionEditor } from "./components"
 import { DEFAULT_ICONS, IconsContext } from "./components/icons"
+import { tapHeight } from "./components/parts"
 import type { FormBuilderProps, SectionType } from "./types"
 
 const ALL_SECTION_TYPES: SectionType[] = ["fields", "image", "description"]
@@ -96,7 +97,7 @@ const FormBuilder = ({
         </DndContext>
 
         <Stack direction="row" spacing={1} sx={{ mb: showRules ? 3 : 0 }}>
-          <Button size="small" variant="outlined" startIcon={mergedIcons.add} onClick={() => builder.addSection()}>
+          <Button size="small" variant="outlined" startIcon={mergedIcons.add} onClick={() => builder.addSection()} sx={tapHeight}>
             섹션 추가
           </Button>
         </Stack>

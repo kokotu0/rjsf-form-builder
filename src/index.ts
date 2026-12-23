@@ -1,5 +1,5 @@
 // 편집기
-export { FormBuilder } from "./FormBulider"
+export { FormBuilder } from "./FormBuilder"
 export { useFormBuilder } from "./useFormBuilder"
 export { SectionEditor, FieldEditor, RulesEditor, DEFAULT_RULE_MESSAGE, DEFAULT_ICONS } from "./components"
 
