@@ -1,14 +1,15 @@
 import { useState, type ReactNode } from "react"
-import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core"
-import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable"
+import { DndContext } from "@dnd-kit/core"
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { Box, Button, MenuItem, Stack, TextField, Typography } from "@mui/material"
 
 import { GRID_CHOICES, SECTION_TYPE_LABELS } from "../constants"
 import type { FieldDefinition, FieldKind, ImageContent, SectionDefinition, SectionType } from "../types"
 import { ImageModal } from "./ImageModal"
 import { SortableFieldEditor } from "./SortableFieldEditor"
+import { useDrag } from "./drag"
 import { useIcons } from "./icons"
-import { DragHandle, ToolButton, tapHeight } from "./parts"
+import { DragHandle, ToolButton, readableHelp, tapHeight } from "./parts"
 
 export interface SectionEditorProps {
   section: SectionDefinition
@@ -16,6 +17,8 @@ export interface SectionEditorProps {
   isLast: boolean
   /** 섹션이 하나뿐이면 지우지 못한다 */
   canRemove: boolean
+  /** 항목을 보낼 다른 섹션이 없으면 종류를 바꾸지 못한다. 기본 true */
+  canChangeType?: boolean
   kinds: FieldKind[]
   sectionTypes: SectionType[]
   locked: ReadonlyMap<string, FieldKind>
@@ -40,11 +43,15 @@ export interface SectionEditorProps {
   dragHandleProps?: Record<string, unknown>
 }
 
+/** 화면 낭독과 단추 이름에 쓰는 섹션 이름 */
+export const sectionName = (section: SectionDefinition) => (section.title.trim() ? `${section.title.trim()} 섹션` : "제목 없는 섹션")
+
 export const SectionEditor = ({
   section,
   isFirst,
   isLast,
   canRemove,
+  canChangeType = true,
   kinds,
   sectionTypes,
   locked,
@@ -68,27 +75,27 @@ export const SectionEditor = ({
 }: SectionEditorProps) => {
   const icons = useIcons()
   const [imageOpen, setImageOpen] = useState(false)
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }))
-  const onDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event
-    if (over && active.id !== over.id) onReorderField(section.id, String(active.id), String(over.id))
-  }
+  const drag = useDrag(
+    section.fields.map((f) => ({ id: f.id, title: f.schema.title.trim() || "제목 없음" })),
+    (activeId, overId) => onReorderField(section.id, activeId, overId),
+  )
+  const name = sectionName(section)
   const image = section.content as ImageContent | undefined
   const imageSrc = image?.url || image?.file
 
   return (
-    <Box sx={{ border: 1, borderColor: "divider", borderRadius: 1.5, bgcolor: "background.default", p: 1.5, mb: 2 }}>
+    <Box role="group" aria-label={name} data-section={section.id} tabIndex={-1} sx={{ border: 1, borderColor: "divider", borderRadius: 1.5, bgcolor: "background.default", p: 1.5, mb: 2 }}>
       {/* 좁은 화면에서는 손잡이와 단추가 윗줄로 가고 입력이 폭을 다 쓴다 */}
       <Box sx={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", gridTemplateAreas: { xs: '"drag . tools" "form form form"', sm: '"drag form tools"' }, columnGap: 0.5, rowGap: 0.5, alignItems: "start", mb: 1 }}>
         {dragHandleProps && (
-          <DragHandle {...dragHandleProps} aria-label="섹션 끌어서 옮기기" sx={{ gridArea: "drag", mt: { sm: 0.75 } }}>
+          <DragHandle {...dragHandleProps} aria-label={`${name} 끌어서 옮기기`} sx={{ gridArea: "drag", mt: { sm: 0.75 } }}>
             {icons.drag}
           </DragHandle>
         )}
         <Stack spacing={1} sx={{ gridArea: "form", minWidth: 0 }}>
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
             {sectionTypes.length > 1 && (
-              <TextField select size="small" label="섹션 종류" value={section.type} onChange={(e) => onUpdate(section.id, { type: e.target.value as SectionType })} sx={{ flex: "1 1 110px" }}>
+              <TextField select size="small" label="섹션 종류" disabled={!canChangeType} helperText={canChangeType ? undefined : "항목이 든 섹션이 하나뿐이라 바꿀 수 없습니다."} slotProps={readableHelp} value={section.type} onChange={(e) => onUpdate(section.id, { type: e.target.value as SectionType })} sx={{ flex: "1 1 110px" }}>
                 {sectionTypes.map((t) => (
                   <MenuItem key={t} value={t}>
                     {SECTION_TYPE_LABELS[t]}
@@ -126,13 +133,13 @@ export const SectionEditor = ({
           )}
         </Stack>
         <Stack direction="row" spacing={0.5} sx={{ gridArea: "tools" }}>
-          <ToolButton aria-label="섹션 위로" disabled={isFirst} onClick={() => onMove(section.id, "up")}>
+          <ToolButton aria-label={`${name} 위로`} disabled={isFirst} onClick={() => onMove(section.id, "up")}>
             {icons.up}
           </ToolButton>
-          <ToolButton aria-label="섹션 아래로" disabled={isLast} onClick={() => onMove(section.id, "down")}>
+          <ToolButton aria-label={`${name} 아래로`} disabled={isLast} onClick={() => onMove(section.id, "down")}>
             {icons.down}
           </ToolButton>
-          <ToolButton aria-label="섹션 지우기" disabled={!canRemove} onClick={() => onRemove(section.id)}>
+          <ToolButton aria-label={`${name} 지우기`} disabled={!canRemove} onClick={() => onRemove(section.id)}>
             {icons.remove}
           </ToolButton>
         </Stack>
@@ -145,7 +152,7 @@ export const SectionEditor = ({
               항목이 없습니다.
             </Typography>
           ) : (
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+            <DndContext {...drag}>
               <SortableContext items={section.fields.map((f) => f.id)} strategy={verticalListSortingStrategy}>
                 {section.fields.map((field, index) => (
                   <SortableFieldEditor

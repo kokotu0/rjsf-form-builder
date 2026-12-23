@@ -10,7 +10,7 @@ export const SortableFieldEditor = (props: FieldEditorProps) => {
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: props.field.id })
+  } = useSortable({ id: props.field.id, attributes: { roleDescription: "끌기 손잡이" } })
 
   const style = {
     transform: CSS.Transform.toString(transform),

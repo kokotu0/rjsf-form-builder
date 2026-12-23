@@ -1,6 +1,7 @@
 import { Box, Button, Checkbox, ListItemText, MenuItem, Stack, TextField, Typography } from "@mui/material"
 
 import type { FieldDefinition, FormRule } from "../types"
+import { useFocusAfter } from "./focus"
 import { useIcons } from "./icons"
 import { ToolButton, tapHeight } from "./parts"
 
@@ -17,16 +18,17 @@ const titleOf = (fields: FieldDefinition[], key: string) => fields.find((f) => f
 /** '여럿 중 하나는 필수' 규칙. 항목을 둘 이상 고른다 */
 export const RulesEditor = ({ rules, fields, onChange }: RulesEditorProps) => {
   const icons = useIcons()
+  const [root, focusAfter] = useFocusAfter()
   const set = (index: number, patch: Partial<FormRule>) => onChange(rules.map((r, i) => (i === index ? { ...r, ...patch } : r)))
   return (
-    <Box>
+    <Box ref={root} role="group" aria-label="규칙" tabIndex={-1} sx={{ outline: "none" }}>
       <Typography variant="subtitle2">규칙</Typography>
       <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
         고른 항목 중 하나는 꼭 입력해야 합니다. 예: 전화번호나 이메일 중 하나.
       </Typography>
       <Stack spacing={1}>
         {rules.map((rule, i) => (
-          <Stack key={i} direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "flex-start" }, border: 1, borderColor: "divider", borderRadius: 1, p: 1.25, bgcolor: "background.paper" }}>
+          <Stack key={i} role="group" aria-label={`규칙 ${i + 1}`} direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "flex-start" }, border: 1, borderColor: "divider", borderRadius: 1, p: 1.25, bgcolor: "background.paper" }}>
             <TextField
               select
               size="small"
@@ -46,7 +48,7 @@ export const RulesEditor = ({ rules, fields, onChange }: RulesEditorProps) => {
               ))}
             </TextField>
             <TextField size="small" label="안내 문구" value={rule.message} onChange={(e) => set(i, { message: e.target.value })} error={!rule.message.trim()} sx={{ flex: 1 }} />
-            <ToolButton aria-label="규칙 지우기" onClick={() => onChange(rules.filter((_, j) => j !== i))} sx={{ alignSelf: { xs: "flex-end", sm: "center" } }}>
+            <ToolButton aria-label={`규칙 ${i + 1} 지우기`} onClick={() => (focusAfter((group) => group), onChange(rules.filter((_, j) => j !== i)))} sx={{ alignSelf: { xs: "flex-end", sm: "center" } }}>
               {icons.remove}
             </ToolButton>
           </Stack>

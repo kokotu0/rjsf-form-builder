@@ -12,7 +12,7 @@ export const SortableSectionEditor = (props: SortableSectionEditorProps) => {
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: props.section.id })
+  } = useSortable({ id: props.section.id, attributes: { roleDescription: "끌기 손잡이" } })
 
   const style = {
     transform: CSS.Transform.toString(transform),

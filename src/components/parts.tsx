@@ -6,6 +6,9 @@ const TOUCH = "@media (pointer: coarse)"
 /** 글자 단추의 누르는 높이 */
 export const tapHeight = { [TOUCH]: { minHeight: 44 } }
 
+/** 잠긴 입력의 까닭. 입력과 함께 흐려지면 읽기 어렵다 */
+export const readableHelp = { formHelperText: { disabled: false } }
+
 /** 아이콘 단추. 마우스에서는 작게, 손가락에서는 44px */
 export const ToolButton = ({ sx, ...rest }: IconButtonProps) => <IconButton size="small" sx={[{ [TOUCH]: { width: 44, height: 44 } }, ...(Array.isArray(sx) ? sx : [sx])]} {...rest} />
 

@@ -6,7 +6,7 @@
 import assert from "node:assert/strict"
 import { after, test } from "node:test"
 
-import { closeDom, drawEditor, field, form, heads, ruleOf, section } from "./dom.mjs"
+import { React, closeDom, draw, drawEditor, field, form, heads, pkg, ruleOf, section } from "./dom.mjs"
 
 after(closeDom)
 
@@ -101,6 +101,76 @@ test("저장하기 전에는 선택지 값이 이름을 따라가고, 저장한 
     for (const typed of ["", "온", "온도 센서"]) await view.type(view.byLabel("선택지 1")[0], typed)
     await view.type(view.byLabel("선택지 2")[0], "대한민국")
     assert.deepEqual(view.builder.fields[0].schema.options, [{ value: first, label: "온도 센서" }, { value: "KR", label: "대한민국" }])
+    await view.close()
+  }
+})
+
+const read = () => document.activeElement.getAttribute("aria-label") ?? document.activeElement.textContent ?? document.activeElement.tagName
+
+test("단추 이름에 무엇을 옮기고 지우는지 들어 있다", async () => {
+  const view = await drawEditor({ initial: contact() })
+  const names = [...view.host.querySelectorAll("button[aria-label], [aria-roledescription]")].filter((e) => !e.hasAttribute("aria-hidden")).map((e) => e.getAttribute("aria-label"))
+  assert.equal(new Set(names).size, names.length, "이름이 같은 단추가 있다")
+  for (const name of ["이름 위로", "전화 아래로", "메일 지우기", "이름 끌어서 옮기기", "s1 섹션 위로", "규칙 1 지우기"]) assert.ok(names.includes(name), name)
+  await view.close()
+})
+
+test("끌기 안내를 한국어로, id 가 아니라 제목으로 읽는다", async () => {
+  const view = await drawEditor({ initial: contact() })
+  const handle = view.byLabel("이름 끌어서 옮기기")[0]
+  assert.match(document.getElementById(handle.getAttribute("aria-describedby")).textContent, /^스페이스나 엔터를 눌러 집고/)
+  const press = (code) => view.run(() => (handle.dispatchEvent(new window.KeyboardEvent("keydown", { code, key: code, bubbles: true, cancelable: true })), new Promise((done) => setTimeout(done, 60))))
+  await press("Space")
+  const said = [...document.querySelectorAll("[role=status]")].map((e) => e.textContent).join(" ")
+  assert.match(said, /^\s*이름 (집음\. )?3개 중 1번째/)
+  await press("Escape")
+  await view.close()
+})
+
+test("자판으로 항목을 골라도 onFieldSelect 를 부른다", async () => {
+  const picked = []
+  const view = await drawEditor({ initial: contact(), props: { onFieldSelect: (id) => picked.push(id) } })
+  const head = heads(view.host)[0]
+  assert.equal(head.tagName, "BUTTON") // 엔터 · 스페이스가 클릭이 된다
+  await view.click(head)
+  assert.deepEqual(picked, ["id-field1"])
+  await view.close()
+})
+
+test("지우거나 더한 뒤 초점이 가까운 곳에 남는다", async () => {
+  const view = await drawEditor({ initial: { ...contact(), sections: [...contact().sections, section("s2", [])] } })
+  const go = async (node) => (node.focus(), await view.click(node))
+  await go(view.byLabel("전화 지우기")[0])
+  assert.match(read(), /^메일/) // 다음 항목
+  await go(view.byLabel("메일 지우기")[0])
+  assert.match(read(), /^이름/) // 뒤에 없으면 앞 항목
+  await go(view.byLabel("규칙 1 지우기")[0])
+  assert.equal(read(), "규칙")
+  await go(view.byLabel("s2 섹션 지우기")[0])
+  assert.equal(read(), "s1 섹션")
+  await go(view.button("항목 추가"))
+  assert.equal(document.activeElement.value, "새 항목")
+  await view.close()
+})
+
+test("항목을 보낼 섹션이 없으면 종류를 잠그고 까닭을 보인다", async () => {
+  const view = await drawEditor({ initial: contact() })
+  assert.match(view.host.textContent, /항목이 든 섹션이 하나뿐이라 바꿀 수 없습니다/)
+  await view.run(() => view.builder.addSection())
+  assert.doesNotMatch(view.host.textContent, /하나뿐이라/)
+  await view.close()
+})
+
+test("FormView 는 검사에 걸리면 맨 위 오류로 간다", async () => {
+  const options = [{ value: "a", label: "가" }]
+  const fields = [field("field1", "이름"), field("field2", "제품", "select", { required: true, schema: { title: "제품", options } }), field("field3", "메모", "textarea", { required: true })]
+  const { jsonSchema, uiSchema } = pkg.compileDefinition(form([section("s1", fields)]))
+  for (const [formData, role] of [[{}, "combobox"], [{ field2: "a" }, null]]) {
+    const ref = React.createRef()
+    const view = await draw(React.createElement(pkg.FormView, { ref, schema: jsonSchema, uiSchema, formData, onChange() {} }))
+    await view.run(() => assert.equal(ref.current.validate(), false))
+    assert.equal(document.activeElement.getAttribute("role"), role)
+    assert.equal(document.activeElement.tagName, role ? "DIV" : "TEXTAREA")
     await view.close()
   }
 })
