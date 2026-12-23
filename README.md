@@ -276,7 +276,7 @@ const { schema, rules } = renderSchema(jsonSchema)
 import { compileDefinition, checkDefinition } from "@kokotu0/rjsf-form-builder/compile"
 ```
 
-`/compile` 은 React 를 가져오지 않습니다(2KB). 서버나 node 시험에서 씁니다. 아래는 루트에서도 가져올 수 있습니다.
+`/compile` 은 React 를 가져오지 않습니다(3KB). 서버나 node 시험에서 씁니다. 아래는 루트에서도 가져올 수 있습니다.
 
 | 함수 | 뜻 |
 | --- | --- |
