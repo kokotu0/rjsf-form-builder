@@ -9,7 +9,7 @@ const put = (name, value) => Object.defineProperty(globalThis, name, { value, co
 put("window", window)
 put("document", window.document)
 put("navigator", window.navigator)
-for (const name of Object.getOwnPropertyNames(window)) if (/^(HTML|SVG|DOM|Node|Element|Event|Mutation|Keyboard|Mouse|Focus|Input|getComputedStyle|(request|cancel)AnimationFrame)/.test(name) && !(name in globalThis)) put(name, window[name])
+for (const name of Object.getOwnPropertyNames(window)) if (/^(HTML|SVG|DOM|Document|ShadowRoot|Node|Element|Event|Mutation|Keyboard|Mouse|Focus|Input|getComputedStyle|(request|cancel)AnimationFrame)/.test(name) && !(name in globalThis)) put(name, window[name])
 put("IS_REACT_ACT_ENVIRONMENT", true)
 
 export const React = (await import("react")).default
@@ -17,10 +17,13 @@ const { act } = React
 const { createRoot } = await import("react-dom/client")
 export const pkg = await import("../dist/index.mjs")
 
+const roots = new Set()
+
 /** 그리고, 누르고, 읽는 데 쓰는 것을 돌려준다 */
 export async function draw(element) {
   const host = window.document.body.appendChild(window.document.createElement("div"))
   const root = createRoot(host)
+  roots.add(root)
   await act(async () => root.render(element))
   return {
     host,
@@ -35,7 +38,7 @@ export async function draw(element) {
       }),
     byLabel: (text) => [...window.document.querySelectorAll("[aria-label]")].filter((e) => e.getAttribute("aria-label") === text),
     button: (text) => [...window.document.querySelectorAll("button")].find((b) => b.textContent.trim() === text),
-    close: () => act(async () => (root.unmount(), host.remove())),
+    close: () => act(async () => (roots.delete(root), root.unmount(), host.remove())),
   }
 }
 
@@ -64,4 +67,9 @@ export const heads = (host) => [...host.querySelectorAll("[aria-expanded]")].fil
 export const field = (name, title, kind = "text", more = {}) => ({ id: `id-${name}`, name, kind, required: false, schema: { title }, ui: {}, ...more })
 export const section = (id, fields, more = {}) => ({ id, name: id, title: id, type: "fields", ui: { grid: 1 }, fields, ...more })
 export const form = (sections, rules = []) => ({ id: "form", nextKey: 9, sections, rules })
-export const closeDom = () => window.close()
+
+/** 실패해서 닫지 못한 것까지 치운다. 열린 창의 타이머가 남으면 시험이 끝나지 않는다 */
+export const closeDom = async () => {
+  await act(async () => roots.forEach((root) => root.unmount()))
+  window.close()
+}

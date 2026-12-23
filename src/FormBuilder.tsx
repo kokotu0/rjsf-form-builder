@@ -19,7 +19,8 @@ const ALL_SECTION_TYPES: SectionType[] = ["fields", "image", "description"]
  * 양식 편집기. 섹션 → 항목 → 규칙 순으로 그린다.
  *
  * - `builder` 를 넘기면 그 훅을 그린다. 정의 · 스키마는 훅에서 읽는다
- * - 넘기지 않으면 `initialForm` 으로 안에서 만들고 `onChange` · `onSchemaChange` · `onUiSchemaChange` 로 알린다
+ * - 넘기지 않으면 `initialForm` 으로 안에서 만든다. 이때만 `initialForm` · `keyOf` · `locked` 를 쓴다
+ * - `onChange` · `onSchemaChange` · `onUiSchemaChange` 는 어느 쪽이든 부른다
  */
 const FormBuilder = ({
   builder: outer,
@@ -38,19 +39,22 @@ const FormBuilder = ({
   selectedFieldId,
   onFieldSelect,
 }: FormBuilderProps) => {
-  const own = useFormBuilder(initialForm, { keyOf, locked, onChange })
+  const own = useFormBuilder(initialForm, { keyOf, locked })
   const builder = outer ?? own
   const { form, schemas } = builder
   const [openFieldId, setOpenFieldId] = useState<string | null>(null)
 
-  const listeners = useRef({ onSchemaChange, onUiSchemaChange })
+  const listeners = useRef({ onChange, onSchemaChange, onUiSchemaChange })
   useEffect(() => {
-    listeners.current = { onSchemaChange, onUiSchemaChange }
+    listeners.current = { onChange, onSchemaChange, onUiSchemaChange }
   })
+  const first = useRef(form)
   useEffect(() => {
+    // onChange 는 고쳤을 때만, 스키마 둘은 처음 그릴 때도 부른다
+    if (form !== first.current) listeners.current.onChange?.(form, schemas)
     listeners.current.onSchemaChange?.(schemas.jsonSchema)
     listeners.current.onUiSchemaChange?.(schemas.uiSchema)
-  }, [schemas])
+  }, [form, schemas])
 
   const drag = useDrag(
     form.sections.map((s) => ({ id: s.id, title: sectionName(s) })),
@@ -60,7 +64,7 @@ const FormBuilder = ({
   const [root, focusAfter] = useFocusAfter()
   // 더하면 제목으로 간다. 골라 두어 바로 고쳐 쓸 수 있게 한다
   const addField = (sectionId: string) => {
-    const { id } = builder.addField(sectionId)
+    const { id } = builder.addField(sectionId, { kind: kinds.includes("text") ? "text" : kinds[0] })
     setOpenFieldId(id)
     focusAfter((el) => {
       const title = byData(el, "field", id)?.querySelector("input")
@@ -126,7 +130,7 @@ const FormBuilder = ({
         </DndContext>
 
         <Stack direction="row" spacing={1} sx={{ mb: showRules ? 3 : 0 }}>
-          <Button size="small" variant="outlined" startIcon={mergedIcons.add} onClick={() => builder.addSection()} sx={tapHeight}>
+          <Button size="small" variant="outlined" startIcon={mergedIcons.add} onClick={() => builder.addSection({ type: sectionTypes.includes("fields") ? "fields" : sectionTypes[0] })} sx={tapHeight}>
             섹션 추가
           </Button>
         </Stack>

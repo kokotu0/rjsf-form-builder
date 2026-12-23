@@ -29,6 +29,8 @@ export const ImageModal = ({ open, onClose, onSave, initialContent }: ImageModal
   const [alt, setAlt] = useState(initialContent?.alt || "")
   const [width, setWidth] = useState(initialContent?.width?.toString() || "")
   const [height, setHeight] = useState(initialContent?.height?.toString() || "")
+  /** 불러오지 못한 주소. 주소를 고치면 다시 보인다 */
+  const [broken, setBroken] = useState("")
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -77,6 +79,9 @@ export const ImageModal = ({ open, onClose, onSave, initialContent }: ImageModal
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://example.com/image.jpg"
+            error={!!url && broken === url}
+            helperText={url && broken === url ? "이미지를 불러오지 못했습니다. 주소를 확인해 주세요." : undefined}
+            slotProps={{ htmlInput: { inputMode: "url" } }}
             sx={{ mb: 2 }}
           />
         )}
@@ -103,7 +108,7 @@ export const ImageModal = ({ open, onClose, onSave, initialContent }: ImageModal
         )}
 
         {/* 미리보기 */}
-        {previewSrc && (
+        {previewSrc && previewSrc !== broken && (
           <Box
             sx={{
               mb: 2,
@@ -126,9 +131,7 @@ export const ImageModal = ({ open, onClose, onSave, initialContent }: ImageModal
                 maxHeight: 200,
                 objectFit: "contain",
               }}
-              onError={(e) => {
-                (e.target as HTMLImageElement).style.display = "none"
-              }}
+              onError={() => setBroken(previewSrc)}
             />
           </Box>
         )}
@@ -165,7 +168,7 @@ export const ImageModal = ({ open, onClose, onSave, initialContent }: ImageModal
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>취소</Button>
-        <Button variant="contained" onClick={handleSave} disabled={!url && !file}>
+        <Button variant="contained" onClick={handleSave} disabled={!previewSrc}>
           저장
         </Button>
       </DialogActions>

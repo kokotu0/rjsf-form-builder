@@ -74,14 +74,15 @@ export const SectionEditor = ({
   dragHandleProps,
 }: SectionEditorProps) => {
   const icons = useIcons()
-  const [imageOpen, setImageOpen] = useState(false)
+  // 여는 번호를 key 로 써서 열 때마다 저장된 값에서 시작한다. 취소한 입력이 남지 않게
+  const [image, setImage] = useState({ open: false, times: 0 })
   const drag = useDrag(
     section.fields.map((f) => ({ id: f.id, title: f.schema.title.trim() || "제목 없음" })),
     (activeId, overId) => onReorderField(section.id, activeId, overId),
   )
   const name = sectionName(section)
-  const image = section.content as ImageContent | undefined
-  const imageSrc = image?.url || image?.file
+  const content = section.content as ImageContent | undefined
+  const imageSrc = content?.url || content?.file
 
   return (
     <Box role="group" aria-label={name} data-section={section.id} tabIndex={-1} sx={{ border: 1, borderColor: "divider", borderRadius: 1.5, bgcolor: "background.default", p: 1.5, mb: 2 }}>
@@ -96,7 +97,7 @@ export const SectionEditor = ({
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
             {sectionTypes.length > 1 && (
               <TextField select size="small" label="섹션 종류" disabled={!canChangeType} helperText={canChangeType ? undefined : "항목이 든 섹션이 하나뿐이라 바꿀 수 없습니다."} slotProps={readableHelp} value={section.type} onChange={(e) => onUpdate(section.id, { type: e.target.value as SectionType })} sx={{ flex: "1 1 110px" }}>
-                {sectionTypes.map((t) => (
+                {(sectionTypes.includes(section.type) ? sectionTypes : [section.type, ...sectionTypes]).map((t) => (
                   <MenuItem key={t} value={t}>
                     {SECTION_TYPE_LABELS[t]}
                   </MenuItem>
@@ -185,11 +186,11 @@ export const SectionEditor = ({
 
       {section.type === "image" && (
         <Box>
-          {imageSrc && <Box component="img" src={imageSrc} alt={image?.alt ?? ""} sx={{ display: "block", maxWidth: "100%", maxHeight: 200, borderRadius: 1, mb: 1 }} />}
-          <Button size="small" variant="outlined" onClick={() => setImageOpen(true)} sx={tapHeight}>
+          {imageSrc && <Box component="img" src={imageSrc} alt={content?.alt ?? ""} sx={{ display: "block", maxWidth: "100%", maxHeight: 200, borderRadius: 1, mb: 1 }} />}
+          <Button size="small" variant="outlined" onClick={() => setImage({ open: true, times: image.times + 1 })} sx={tapHeight}>
             {imageSrc ? "이미지 바꾸기" : "이미지 넣기"}
           </Button>
-          <ImageModal open={imageOpen} onClose={() => setImageOpen(false)} onSave={(content) => onUpdate(section.id, { content })} initialContent={image} />
+          <ImageModal key={image.times} open={image.open} onClose={() => setImage({ ...image, open: false })} onSave={(next) => onUpdate(section.id, { content: next })} initialContent={content} />
         </Box>
       )}
     </Box>

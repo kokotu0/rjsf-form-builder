@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from "react"
 import { Box, Button, Checkbox, Collapse, FormControlLabel, MenuItem, Stack, TextField, Tooltip, Typography } from "@mui/material"
 
-import { hasOptions } from "../compile"
+import { TEXT_LIMITS, hasOptions } from "../compile"
 import { KIND_LABELS, SELECT_DISPLAY_LABELS, TYPED_KINDS } from "../constants"
 import type { FieldDefinition, FieldKind, FieldOption } from "../types"
 import { useFocusAfter } from "./focus"
@@ -220,9 +220,11 @@ export const FieldEditor = ({
               type="number"
               label="최대 글자 수"
               value={field.schema.maxLength ?? ""}
-              placeholder={kind === "text" ? "200" : "5000"}
+              placeholder={String(TEXT_LIMITS[kind][0])}
+              error={field.schema.maxLength !== undefined && !(field.schema.maxLength >= 1 && field.schema.maxLength <= TEXT_LIMITS[kind][1])}
+              helperText={`1 ~ ${TEXT_LIMITS[kind][1].toLocaleString()}`}
               onChange={(e) => setSchema({ maxLength: numberOrUndefined(e.target.value) })}
-              slotProps={{ htmlInput: { min: 1, max: kind === "text" ? 2000 : 20000 } }}
+              slotProps={{ htmlInput: { min: 1, max: TEXT_LIMITS[kind][1] } }}
               sx={{ maxWidth: 180 }}
             />
           )}

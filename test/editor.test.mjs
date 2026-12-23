@@ -174,3 +174,52 @@ test("FormView 는 검사에 걸리면 맨 위 오류로 간다", async () => {
     await view.close()
   }
 })
+
+test("kinds · sectionTypes 로 좁히면 새로 더하는 것도 그 안에서 만든다", async () => {
+  const image = section("s2", [], { type: "image" })
+  const view = await drawEditor({ initial: { ...contact(), sections: [...contact().sections, image] }, props: { kinds: ["number", "date"], sectionTypes: ["description", "fields"] } })
+  await view.click(view.button("항목 추가"))
+  assert.equal(view.builder.fields.at(-1).kind, "number")
+  // 저장한 섹션의 종류가 목록에 없어도 비어 보이지 않는다
+  assert.deepEqual([...view.host.querySelectorAll("[role=combobox]")].filter((e) => e.textContent === "이미지").length, 1)
+  await view.close()
+  const only = await drawEditor({ initial: contact(), props: { sectionTypes: ["description"] } })
+  await only.click(only.button("섹션 추가"))
+  assert.equal(only.builder.form.sections.at(-1).type, "description")
+  await only.close()
+})
+
+test("onChange 는 builder 를 넘겨도 고칠 때마다 부른다", async () => {
+  const outside = []
+  const view = await drawEditor({ initial: contact(), props: { onChange: (definition, schemas) => outside.push([definition.nextKey, Object.keys(schemas.jsonSchema.properties).length]) } })
+  assert.deepEqual(outside, []) // 처음 값으로는 부르지 않는다
+  await view.click(view.button("항목 추가"))
+  assert.deepEqual(outside, [[10, 4]])
+  await view.close()
+  const inside = []
+  const own = await draw(React.createElement(pkg.FormBuilder, { initialForm: contact(), onChange: (definition) => inside.push(definition.nextKey) }))
+  await own.click(own.button("항목 추가"))
+  assert.deepEqual(inside, [10]) // 두 번 부르지 않는다
+  await own.close()
+})
+
+test("이미지: 너비 · 높이가 양식에 쓰이고, 주소를 고치면 미리보기가 다시 보인다", async () => {
+  const view = await drawEditor({ initial: form([section("s1", [field("field1", "이름")]), section("s2", [], { type: "image" })]) })
+  const dialog = () => document.querySelector("[role=dialog]")
+  const input = (label) => [...dialog().querySelectorAll("label")].find((l) => l.textContent === label).parentElement.querySelector("input")
+  await view.click(view.button("이미지 넣기"))
+  await view.type(input("이미지 URL"), "https://x.test/typo")
+  await view.run(() => dialog().querySelector("img").dispatchEvent(new window.Event("error")))
+  assert.match(dialog().textContent, /불러오지 못했습니다/)
+  await view.type(input("이미지 URL"), "https://x.test/a.png")
+  assert.equal(dialog().querySelector("img").src, "https://x.test/a.png")
+  await view.type(input("너비"), "120")
+  await view.type(input("높이"), "50%")
+  await view.click(view.button("저장"))
+  const { jsonSchema, uiSchema } = view.builder.schemas
+  assert.deepEqual(uiSchema["ui:options"].sections[1], { type: "image", title: "s2", fields: [], grid: 1, src: "https://x.test/a.png", width: 120, height: "50%" })
+  const shown = await draw(React.createElement(pkg.FormView, { schema: jsonSchema, uiSchema, formData: {}, onChange() {} }))
+  assert.deepEqual([shown.host.querySelector("img").style.width, shown.host.querySelector("img").style.height], ["120px", "50%"])
+  await shown.close()
+  await view.close()
+})

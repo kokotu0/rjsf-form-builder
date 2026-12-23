@@ -62,7 +62,7 @@ export const ObjectFieldTemplate = (props: ObjectFieldTemplateProps) => {
           return (
             <Box key={i} sx={{ mb: 3 }}>
               <Heading title={s.title} />
-              <Box component="img" src={s.src} alt={s.alt ?? ""} sx={{ display: "block", maxWidth: `${100 / columns(s.grid)}%`, width: "100%", borderRadius: 1 }} />
+              <Box component="img" src={s.src} alt={s.alt ?? ""} style={{ width: s.width, height: s.height }} sx={{ display: "block", maxWidth: `${100 / columns(s.grid)}%`, width: "100%", objectFit: "contain", objectPosition: "left", borderRadius: 1 }} />
             </Box>
           )
         }

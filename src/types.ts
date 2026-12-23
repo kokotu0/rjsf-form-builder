@@ -77,6 +77,7 @@ export interface ImageContent {
   url?: string
   file?: string
   alt?: string
+  /** 숫자는 px. 없으면 섹션의 '크기' 만큼 */
   width?: number | string
   height?: number | string
 }
@@ -130,6 +131,8 @@ export interface LayoutSection {
   grid: number
   src?: string
   alt?: string
+  width?: number | string
+  height?: number | string
 }
 
 export interface FormSchemas {
@@ -199,13 +202,19 @@ export interface FormBuilderIcons {
 export interface FormBuilderProps {
   /** 바깥에서 만든 훅. 없으면 initialForm 으로 안에서 만든다 */
   builder?: UseFormBuilderReturn
+  /** `builder` 가 없을 때만 쓴다. 처음 한 번만 읽는다 */
   initialForm?: FormDefinition
+  /** `builder` 가 없을 때만 쓴다. `useFormBuilder` 의 것과 같다 */
   keyOf?: (n: number) => string
+  /** `builder` 가 없을 때만 쓴다. `useFormBuilder` 의 것과 같다 */
   locked?: ReadonlyMap<string, FieldKind>
+  /** 정의를 고칠 때마다. 처음 값으로는 부르지 않는다 */
   onChange?: (definition: FormDefinition, schemas: FormSchemas) => void
+  /** 스키마가 바뀔 때마다. 처음 그릴 때도 부른다 */
   onSchemaChange?: (schema: JsonObject) => void
+  /** uiSchema 가 바뀔 때마다. 처음 그릴 때도 부른다 */
   onUiSchemaChange?: (uiSchema: JsonObject) => void
-  /** 고를 수 있는 종류. 기본은 모두 */
+  /** 고를 수 있는 종류. 기본은 모두. 새 항목은 `text`, 없으면 첫 종류로 만든다 */
   kinds?: FieldKind[]
   /** 고를 수 있는 섹션 종류. 하나면 고르기 상자를 숨긴다 */
   sectionTypes?: SectionType[]

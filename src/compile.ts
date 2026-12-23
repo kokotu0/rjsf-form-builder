@@ -94,6 +94,8 @@ function layout(section: SectionDefinition): LayoutSection {
     const src = section.content?.url || section.content?.file
     if (src) placed.src = src
     if (clean(section.content?.alt)) placed.alt = clean(section.content?.alt)
+    if (section.content?.width) placed.width = section.content.width
+    if (section.content?.height) placed.height = section.content.height
     return placed
   }
   const placed: LayoutSection = section.type === "description" ? { type: "description", title: clean(section.title), fields: [], grid } : { title: clean(section.title), fields: section.fields.map((f) => f.name), grid }
