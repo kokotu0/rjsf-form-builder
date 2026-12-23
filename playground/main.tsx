@@ -70,7 +70,7 @@ function Playground({ initial, onSave, onStart }: { initial?: FormDefinition; on
 
   return (
     <Box sx={{ p: 2 }}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 2 }}>
+      <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap", mb: 2 }}>
         <Typography variant="h6" sx={{ mr: 2 }}>
           rjsf-form-builder 시험장
         </Typography>
@@ -88,7 +88,7 @@ function Playground({ initial, onSave, onStart }: { initial?: FormDefinition; on
         </Typography>
       </Stack>
 
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2, alignItems: "start" }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }, gap: 2, alignItems: "start" }}>
         <Paper variant="outlined" sx={{ p: 2 }}>
           <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }} variant="scrollable">
             <Tab label="미리보기" />

@@ -24,7 +24,7 @@ function App() {
   const builder = useFormBuilder()
   const [data, setData] = useState({})
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))", gap: 16 }}>
       <FormBuilder builder={builder} />
       <FormView schema={builder.schemas.jsonSchema} uiSchema={builder.schemas.uiSchema} formData={data} onChange={setData} />
     </div>
@@ -129,7 +129,7 @@ import { compileDefinition, checkDefinition } from "@kokotu0/rjsf-form-builder/c
 ## 시험
 
 ```bash
-npm run build && npm test
+npm run build && npm test   # 변환은 node 만으로, 편집기는 jsdom 에 그려서
 ```
 
 ## 라이선스

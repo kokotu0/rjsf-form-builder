@@ -7,7 +7,7 @@ import type { LayoutSection } from "../types"
 const columns = (grid: number | undefined) => Math.max(1, Math.min(3, grid ?? 1))
 
 function Grid({ grid, children }: { grid?: number; children: React.ReactNode }) {
-  return <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: `repeat(${columns(grid)}, minmax(0, 1fr))` }, columnGap: 2, rowGap: 2 }}>{children}</Box>
+  return <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: `repeat(${columns(grid)}, minmax(0, 1fr))` }, columnGap: 2, rowGap: 2 }}>{children}</Box>
 }
 
 function Heading({ title, description }: { title?: string; description?: string }) {

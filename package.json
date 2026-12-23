@@ -36,7 +36,7 @@
     "dev": "tsup src/index.ts src/compile.ts --format cjs,esm --dts --watch",
     "lint": "tsc --noEmit",
     "prepublishOnly": "npm run build",
-    "test": "node test/compile.test.mjs",
+    "test": "node test/compile.test.mjs && node test/editor.test.mjs",
     "playground": "node playground/serve.mjs"
   },
   "keywords": [
@@ -89,6 +89,7 @@
     "@rjsf/validator-ajv8": "^6.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "jsdom": "^26.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "tsup": "^8.0.0",
