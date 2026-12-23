@@ -153,12 +153,15 @@ test("지우거나 더한 뒤 초점이 가까운 곳에 남는다", async () =>
   await view.close()
 })
 
-test("항목을 보낼 섹션이 없으면 종류를 잠그고 까닭을 보인다", async () => {
-  const view = await drawEditor({ initial: contact() })
-  assert.match(view.host.textContent, /항목이 든 섹션이 하나뿐이라 바꿀 수 없습니다/)
-  await view.run(() => view.builder.addSection())
-  assert.doesNotMatch(view.host.textContent, /하나뿐이라/)
-  await view.close()
+test("항목을 보낼 섹션이 없으면 다른 종류를 고를 수 없고 까닭이 보인다", async () => {
+  for (const [sections, blocked] of [[contact().sections, true], [[...contact().sections, section("s2", [])], false]]) {
+    const view = await drawEditor({ initial: { ...contact(), sections } })
+    await view.run(() => view.host.querySelector("[role=combobox]").dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, button: 0 })))
+    const image = [...document.querySelectorAll("[role=option]")].find((e) => e.textContent.startsWith("이미지"))
+    assert.equal(image.getAttribute("aria-disabled") === "true", blocked)
+    assert.equal(image.textContent, blocked ? "이미지 (항목을 옮길 다른 섹션이 없습니다)" : "이미지")
+    await view.close()
+  }
 })
 
 test("FormView 는 검사에 걸리면 맨 위 오류로 간다", async () => {
