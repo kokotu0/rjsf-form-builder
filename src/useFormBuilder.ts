@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { compileDefinition, defaultKey, emptyDefinition, fieldsOf, hasOptions, kindsOf, tidyRules, uid } from "./compile"
+import { TYPED_KINDS } from "./constants"
 import type { FieldDefinition, FieldKind, FormDefinition, FormRule, SectionDefinition, UseFormBuilderOptions, UseFormBuilderReturn } from "./types"
 
 function move<T>(list: T[], from: number, to: number): T[] {
@@ -20,7 +21,8 @@ function withKind(field: FieldDefinition, kind: FieldKind): FieldDefinition {
     ...field,
     kind,
     schema: { title, description, ...(hasOptions(kind) ? { options: options?.length ? options : firstOption() } : {}) },
-    ui: { placeholder: field.ui.placeholder },
+    // 선택에 안내 문구가 남으면 선택지처럼 보이는데 편집기에서 지울 수 없다
+    ui: TYPED_KINDS.includes(kind) ? { placeholder: field.ui.placeholder } : {},
   }
 }
 
@@ -29,17 +31,31 @@ const mapFields = (form: FormDefinition, change: (f: FieldDefinition) => FieldDe
   sections: form.sections.map((s) => ({ ...s, fields: s.fields.map(change) })),
 })
 
+const keysOf = (form: FormDefinition) => new Set(form.sections.flatMap((s) => s.fields.map((f) => f.name)))
+
+/** index 섹션의 항목을 앞에서 가장 가까운 항목 섹션으로 보낸다. 앞에 없으면 뒤로, 아무 데도 없으면 null */
+function sendFields(sections: SectionDefinition[], index: number): SectionDefinition[] | null {
+  const { fields } = sections[index]
+  if (fields.length === 0) return sections
+  let to = index - 1
+  while (to >= 0 && sections[to].type !== "fields") to -= 1
+  if (to < 0) to = sections.findIndex((s, i) => i > index && s.type === "fields")
+  if (to < 0) return null
+  return sections.map((s, i) => (i === index ? { ...s, fields: [] } : i !== to ? s : { ...s, fields: to < index ? [...s.fields, ...fields] : [...fields, ...s.fields] }))
+}
+
 /**
  * 정의를 들고 고치는 훅. 그리는 것은 `FormBuilder` 가 하고, 직접 그려도 된다.
  *
  * - 항목 키는 `keyOf(nextKey)` 로 매기고 nextKey 를 올린다. 지운 번호는 다시 쓰지 않는다
- * - `locked` 의 키는 종류를 바꾸지 못한다. 기본은 처음 정의에 든 항목이다
+ * - 키는 겹치지 않는다. 겹치면 스키마에서 항목 하나가 사라진다
+ * - `locked` 의 키는 종류를 바꾸지 못한다. 기본은 처음 정의나 `loadForm` 으로 읽은 정의에 든 항목이다
  * - 정의가 바뀌면 `onChange(definition, schemas)` 를 부른다
  */
 export const useFormBuilder = (initialForm?: FormDefinition, options: UseFormBuilderOptions = {}): UseFormBuilderReturn => {
   const [form, setForm] = useState<FormDefinition>(() => initialForm ?? emptyDefinition())
-  const [initialLocked] = useState(() => (initialForm ? kindsOf(initialForm) : new Map<string, FieldKind>()))
-  const locked = options.locked ?? initialLocked
+  const [saved, setSaved] = useState<ReadonlyMap<string, FieldKind>>(() => (initialForm ? kindsOf(initialForm) : new Map()))
+  const locked = options.locked ?? saved
   const keyOf = options.keyOf ?? defaultKey
 
   const latest = useRef(options)
@@ -63,35 +79,20 @@ export const useFormBuilder = (initialForm?: FormDefinition, options: UseFormBui
 
   const updateSection = useCallback((sectionId: string, updates: Partial<SectionDefinition>) => {
     setForm((prev) => {
-      const next = { ...prev, sections: prev.sections.map((s) => (s.id === sectionId ? { ...s, ...updates } : s)) }
-      // 항목 섹션이 아닌 것으로 바꾸면 항목은 앞 섹션으로 보낸다
-      const index = next.sections.findIndex((s) => s.id === sectionId)
-      const section = next.sections[index]
-      if (!section || section.type === "fields" || section.fields.length === 0) return next
-      const target = next.sections.findIndex((s, i) => i !== index && s.type === "fields")
-      if (target < 0) return prev
-      return {
-        ...next,
-        sections: next.sections.map((s, i) => (i === target ? { ...s, fields: [...s.fields, ...section.fields] } : i === index ? { ...s, fields: [] } : s)),
-      }
+      const index = prev.sections.findIndex((s) => s.id === sectionId)
+      if (index < 0) return prev
+      const next = prev.sections.map((s, i) => (i === index ? { ...s, ...updates } : s))
+      // 항목 섹션이 아닌 것으로 바꾸면 항목은 옆 섹션으로 보낸다. 보낼 곳이 없으면 바꾸지 않는다
+      const sections = next[index].type === "fields" ? next : sendFields(next, index)
+      return sections ? { ...prev, sections } : prev
     })
   }, [])
 
   const removeSection = useCallback((sectionId: string) => {
     setForm((prev) => {
-      if (prev.sections.length <= 1) return prev
       const index = prev.sections.findIndex((s) => s.id === sectionId)
-      if (index < 0) return prev
-      const moving = prev.sections[index].fields
-      if (moving.length > 0) {
-        const before = prev.sections.slice(0, index).map((s, i) => [s, i] as const).filter(([s]) => s.type === "fields").pop()
-        const after = prev.sections.map((s, i) => [s, i] as const).find(([s, i]) => i > index && s.type === "fields")
-        const target = (before ?? after)?.[1]
-        if (target === undefined) return prev
-        const sections = prev.sections.map((s, i) => (i === target ? { ...s, fields: i < index ? [...s.fields, ...moving] : [...moving, ...s.fields] } : s))
-        return { ...prev, sections: sections.filter((s) => s.id !== sectionId) }
-      }
-      return { ...prev, sections: prev.sections.filter((s) => s.id !== sectionId) }
+      const sections = index < 0 || prev.sections.length <= 1 ? null : sendFields(prev.sections, index)
+      return sections ? { ...prev, sections: sections.filter((s) => s.id !== sectionId) } : prev
     })
   }, [])
 
@@ -111,33 +112,37 @@ export const useFormBuilder = (initialForm?: FormDefinition, options: UseFormBui
 
   // ============ 항목 ============
 
-  // 같은 틱에 여럿을 더해도 번호가 겹치지 않게 다음 번호를 따로 센다
-  const nextKey = useRef(form.nextKey)
+  // 같은 틱에 여럿을 더해도 키가 겹치지 않게 다음 번호와 쓰는 키를 따로 센다
+  const nextKey = useRef(1)
+  const taken = useRef(new Set<string>())
   useEffect(() => {
-    nextKey.current = Math.max(nextKey.current, form.nextKey)
-  }, [form.nextKey])
+    nextKey.current = Math.max(nextKey.current, form.nextKey || 1)
+    taken.current = keysOf(form)
+  }, [form])
 
   const addField = useCallback(
     (sectionId: string, partial?: Partial<FieldDefinition>) => {
       const kind = partial?.kind ?? "text"
-      let name = partial?.name
-      if (!name) {
+      let name = partial?.name ?? ""
+      // nextKey 가 없거나 어긋난 정의(손으로 적은 것)도 있으므로 쓰는 키는 건너뛴다. keyOf 가 늘 같은 키를 주면 그만둔다
+      for (let left = taken.current.size + 1; left > 0 && (!name || taken.current.has(name)); left--) {
         name = keyOf(nextKey.current)
         nextKey.current += 1
       }
+      taken.current.add(name)
       const made: FieldDefinition = {
         id: uid(),
-        kind,
         required: false,
-        schema: { title: "새 항목", ...(hasOptions(kind) ? { options: firstOption() } : {}) },
         ui: {},
         ...partial,
+        kind,
+        schema: { title: "새 항목", ...partial?.schema, ...(hasOptions(kind) ? { options: partial?.schema?.options ?? firstOption() } : {}) },
         name,
       }
       const after = nextKey.current
       setForm((prev) => ({
         ...prev,
-        nextKey: Math.max(prev.nextKey, after),
+        nextKey: Math.max(prev.nextKey || 1, after),
         sections: prev.sections.map((s) => (s.id === sectionId ? { ...s, fields: [...s.fields, made] } : s)),
       }))
       return made
@@ -147,15 +152,18 @@ export const useFormBuilder = (initialForm?: FormDefinition, options: UseFormBui
 
   const updateField = useCallback(
     (_sectionId: string, fieldId: string, updates: Partial<FieldDefinition>) => {
-      setForm((prev) =>
-        mapFields(prev, (f) => {
-          if (f.id !== fieldId) return f
-          const next = { ...f, ...updates }
-          // 잠긴 키는 이름과 종류를 그대로 둔다
-          if (locked.has(f.name)) return { ...next, name: f.name, kind: f.kind }
-          return next
-        }),
-      )
+      setForm((prev) => {
+        const before = prev.sections.flatMap((s) => s.fields).find((f) => f.id === fieldId)
+        if (!before) return prev
+        // 잠긴 키는 이름과 종류를 그대로 둔다. 비었거나 다른 항목이 쓰는 키로도 바꾸지 않는다
+        const fixed = locked.has(before.name)
+        const name = fixed || !updates.name?.trim() || keysOf(prev).has(updates.name) ? before.name : updates.name
+        const kind = fixed ? before.kind : (updates.kind ?? before.kind)
+        const after = { ...(kind === before.kind ? before : withKind(before, kind)), ...updates, name, kind }
+        const next = mapFields(prev, (f) => (f.id === fieldId ? after : f))
+        // 규칙은 키로 항목을 가리키므로 함께 바꾼다
+        return name === before.name ? next : { ...next, rules: prev.rules?.map((r) => ({ ...r, keys: r.keys.map((k) => (k === before.name ? name : k)) })) }
+      })
     },
     [locked],
   )
@@ -215,8 +223,8 @@ export const useFormBuilder = (initialForm?: FormDefinition, options: UseFormBui
   const toSchemas = useCallback(() => compileDefinition(form), [form])
   const getSection = useCallback((sectionId: string) => form.sections.find((s) => s.id === sectionId), [form.sections])
   const getField = useCallback((sectionId: string, fieldId: string) => form.sections.find((s) => s.id === sectionId)?.fields.find((f) => f.id === fieldId), [form.sections])
-  const reset = useCallback(() => setForm(emptyDefinition()), [])
-  const loadForm = useCallback((next: FormDefinition) => setForm(next), [])
+  const reset = useCallback(() => (setSaved(new Map()), setForm(emptyDefinition())), [])
+  const loadForm = useCallback((next: FormDefinition, lock?: ReadonlyMap<string, FieldKind>) => (setSaved(lock ?? kindsOf(next)), setForm(next)), [])
   const fields = useMemo(() => fieldsOf(form), [form])
 
   return {

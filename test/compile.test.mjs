@@ -4,9 +4,11 @@
  *   npm run build && npm test
  */
 import assert from "node:assert/strict"
+import { createRequire } from "node:module"
 import { test } from "node:test"
 
 import {
+  FIELD_KINDS,
   PHONE_PATTERN,
   brokenRules,
   checkDefinition,
@@ -16,6 +18,10 @@ import {
   rulesValidate,
   tidyRules,
 } from "../dist/compile.mjs"
+
+// ajv 는 @rjsf/validator-ajv8 이 쓰는 것을 그대로 쓴다. 서버도 이 설정이면 된다(README '서버에서 검사')
+const require = createRequire(createRequire(import.meta.url).resolve("@rjsf/validator-ajv8"))
+const ajv = () => require("ajv-formats").default(new (require("ajv").default)({ allErrors: true, strict: false }))
 
 const field = (name, kind, extra = {}) => ({ id: `id-${name}`, name, kind, required: false, schema: { title: name }, ui: {}, ...extra })
 
@@ -137,4 +143,59 @@ test("지운 항목은 규칙에서 빠진다", () => {
   const d = definition()
   d.sections[0].fields = d.sections[0].fields.filter((f) => f.name !== "field3")
   assert.deepEqual(tidyRules(d)[0].keys, ["field2"])
+})
+
+test("필수는 빈 글자 · 빈 목록 · 끈 체크로 통과하지 않는다", () => {
+  const options = [{ value: "a", label: "A" }]
+  const required = (name, kind, schema = {}) => field(name, kind, { required: true, schema: { title: name, ...schema } })
+  const fields = [required("name", "text"), required("memo", "textarea"), required("use", "multiselect", { options }), required("agree", "checkbox"), field("news", "checkbox")]
+  const { jsonSchema } = compileDefinition({ id: "f", nextKey: 1, sections: [{ id: "s", name: "s", title: "", type: "fields", ui: {}, fields }] })
+  const validate = ajv().compile(jsonSchema)
+  const good = { name: "홍", memo: "글", use: ["a"], agree: true, news: false }
+  assert.ok(validate(good))
+  for (const [key, empty] of [["name", ""], ["memo", ""], ["use", []], ["agree", false]]) {
+    assert.equal(validate({ ...good, [key]: empty }), false, key)
+    assert.deepEqual(validate.errors.map((e) => e.instancePath), [`/${key}`])
+  }
+  // 필수가 아니면 싣지 않는다
+  assert.deepEqual(jsonSchema.properties.news, { title: "news", type: "boolean" })
+})
+
+test("편집하는 도중의 정의로도 늘 맞는 스키마를 낸다", () => {
+  let seed = 7
+  const random = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
+  const pick = (list) => list[Math.floor(random() * list.length)]
+  const text = () => pick(["", " ", "이름", " 온도 센서 "])
+  const number = () => pick([undefined, null, NaN, 0, -5, 1, 1.5, 99999])
+  for (let round = 0; round < 300; round++) {
+    const fields = Array.from({ length: Math.floor(random() * 6) }, (_, i) => {
+      const kind = pick(FIELD_KINDS)
+      const options = Array.from({ length: Math.floor(random() * 3) }, () => ({ value: text(), label: text() }))
+      return field(pick([`field${i}`, "field1"]), kind, { required: random() < 0.5, schema: { title: text(), maxLength: number(), minimum: pick([undefined, null, -5, 1.5]), options } })
+    })
+    const rules = Array.from({ length: Math.floor(random() * 3) }, () => ({ type: "oneOfRequired", keys: ["field1", "field2", "없음"].filter(() => random() < 0.5), message: text() }))
+    const made = { id: "f", nextKey: 1, sections: [{ id: "s", name: "s", title: text(), type: "fields", ui: {}, fields }], rules }
+    const { jsonSchema } = compileDefinition(made)
+    const check = ajv()
+    assert.ok(check.validateSchema(jsonSchema), JSON.stringify({ made, errors: check.errors }))
+    check.compile(jsonSchema)
+  }
+})
+
+test("규칙은 있는 항목만 가리키고, 남는 항목이 없으면 싣지 않는다", () => {
+  const d = definition()
+  d.rules = [{ type: "oneOfRequired", keys: ["field2", "지운것"], message: "하나" }, { type: "oneOfRequired", keys: [], message: "아직 안 고름" }]
+  const { jsonSchema } = compileDefinition(d)
+  assert.deepEqual(jsonSchema["x-rules"], [{ oneOfRequired: ["field2"], message: "하나" }])
+  assert.deepEqual(jsonSchema.anyOf, [{ required: ["field2"] }])
+  assert.equal(checkDefinition(d).filter((p) => p.message === "규칙마다 항목을 둘 이상 고르세요.").length, 2)
+})
+
+test("저장 전 검사가 항목이 사라질 정의와 0.1 정의를 알린다", () => {
+  const d = definition()
+  d.sections[1].fields[0].name = "field1"
+  assert.deepEqual(checkDefinition(d), [{ fieldId: "id-field4", message: "키 field1 이(가) 겹칩니다. 하나만 남고 나머지 항목은 사라집니다." }])
+  // 0.1 은 kind 가 없고 schema.type 이 있었다
+  const old = { id: "f", sections: [{ id: "s", name: "s", title: "t", type: "fields", ui: {}, fields: [{ id: "a", name: "x1", required: false, schema: { type: "string", title: "이름" }, ui: {} }] }] }
+  assert.deepEqual(checkDefinition(old).map((p) => p.message), ["'이름' 의 종류를 알 수 없습니다. 0.1 에서 저장한 정의는 옮겨서 써야 합니다."])
 })

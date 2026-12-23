@@ -33,6 +33,8 @@ export interface FormViewProps {
   messages?: Record<string, (e: RJSFValidationError) => string>
   /** 제출 단추를 그리는 uiSchema 일 때 */
   onSubmit?: (data: FormValues) => void
+  /** 검사에 걸리면 맨 위 오류의 입력으로 초점을 옮긴다. 기본 true */
+  focusFirstError?: boolean
 }
 
 /**
@@ -40,22 +42,29 @@ export interface FormViewProps {
  * - 루트 anyOf · allOf 는 빼고 그리고, 같은 규칙을 `x-rules` 로 검사한다
  * - 선택은 첫 선택지를 미리 넣지 않는다
  * - 오류는 한국어, 항목마다 하나
+ * - 검사에 걸리면 맨 위 오류로 간다. 긴 양식에서는 오류가 화면 밖에 있어 눌러도 아무 일이 없는 것처럼 보인다
  */
 export const FormView = forwardRef<FormViewHandle, FormViewProps>(function FormView(
-  { schema: stored, uiSchema, formData, onChange, extraErrors, disabled, readonly, idPrefix, widgets, messages, onSubmit },
+  { schema: stored, uiSchema, formData, onChange, extraErrors, disabled, readonly, idPrefix, widgets, messages, onSubmit, focusFirstError = true },
   ref,
 ) {
   const { schema, rules } = useMemo(() => renderSchema(stored), [stored])
   const customValidate = useMemo(() => rulesValidate(rules), [rules])
   const transformErrors = useMemo(() => koreanErrors(messages), [messages])
   const allWidgets = useMemo(() => ({ ...customWidgets, ...widgets }), [widgets])
-  const form = useRef<{ validateForm: () => boolean } | null>(null)
+  const form = useRef<{ validateForm: () => boolean; formElement: { current: HTMLElement | null } } | null>(null)
   useImperativeHandle(ref, () => ({ validate: () => form.current?.validateForm() ?? false }), [])
 
   const errors = useMemo(() => {
     if (!extraErrors || Object.keys(extraErrors).length === 0) return undefined
     return Object.fromEntries(Object.entries(extraErrors).map(([key, list]) => [key, { __errors: list }])) as ErrorSchema<FormValues>
   }, [extraErrors])
+
+  const onError = () => {
+    if (!focusFirstError) return
+    const first = form.current?.formElement.current?.querySelector('[id$="__error"]')?.closest(".MuiFormControl-root")
+    first?.querySelector<HTMLElement>('input:not([aria-hidden]), textarea:not([aria-hidden]), [role="combobox"]')?.focus()
+  }
 
   return (
     <Form
@@ -77,6 +86,7 @@ export const FormView = forwardRef<FormViewHandle, FormViewProps>(function FormV
       experimental_defaultFormStateBehavior={FORM_STATE_BEHAVIOR}
       onChange={(e) => onChange((e.formData ?? {}) as FormValues)}
       onSubmit={(e) => onSubmit?.((e.formData ?? {}) as FormValues)}
+      onError={onError}
     />
   )
 })
