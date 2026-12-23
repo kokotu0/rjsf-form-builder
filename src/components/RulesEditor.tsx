@@ -1,7 +1,8 @@
-import { Box, Button, Checkbox, IconButton, ListItemText, MenuItem, Stack, TextField, Typography } from "@mui/material"
+import { Box, Button, Checkbox, ListItemText, MenuItem, Stack, TextField, Typography } from "@mui/material"
 
 import type { FieldDefinition, FormRule } from "../types"
 import { useIcons } from "./icons"
+import { ToolButton, tapHeight } from "./parts"
 
 export interface RulesEditorProps {
   rules: FormRule[]
@@ -20,12 +21,12 @@ export const RulesEditor = ({ rules, fields, onChange }: RulesEditorProps) => {
   return (
     <Box>
       <Typography variant="subtitle2">규칙</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+      <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
         고른 항목 중 하나는 꼭 입력해야 합니다. 예: 전화번호나 이메일 중 하나.
       </Typography>
       <Stack spacing={1}>
         {rules.map((rule, i) => (
-          <Stack key={i} direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "flex-start" }} sx={{ border: 1, borderColor: "divider", borderRadius: 1, p: 1.25, bgcolor: "background.paper" }}>
+          <Stack key={i} direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "flex-start" }, border: 1, borderColor: "divider", borderRadius: 1, p: 1.25, bgcolor: "background.paper" }}>
             <TextField
               select
               size="small"
@@ -45,13 +46,13 @@ export const RulesEditor = ({ rules, fields, onChange }: RulesEditorProps) => {
               ))}
             </TextField>
             <TextField size="small" label="안내 문구" value={rule.message} onChange={(e) => set(i, { message: e.target.value })} error={!rule.message.trim()} sx={{ flex: 1 }} />
-            <IconButton size="small" aria-label="규칙 지우기" onClick={() => onChange(rules.filter((_, j) => j !== i))} sx={{ alignSelf: { xs: "flex-end", sm: "center" } }}>
+            <ToolButton aria-label="규칙 지우기" onClick={() => onChange(rules.filter((_, j) => j !== i))} sx={{ alignSelf: { xs: "flex-end", sm: "center" } }}>
               {icons.remove}
-            </IconButton>
+            </ToolButton>
           </Stack>
         ))}
       </Stack>
-      <Button size="small" startIcon={icons.add} disabled={fields.length < 2 || rules.length >= 10} onClick={() => onChange([...rules, { type: "oneOfRequired", keys: [], message: DEFAULT_RULE_MESSAGE }])} sx={{ mt: 1 }}>
+      <Button size="small" startIcon={icons.add} disabled={fields.length < 2 || rules.length >= 10} onClick={() => onChange([...rules, { type: "oneOfRequired", keys: [], message: DEFAULT_RULE_MESSAGE }])} sx={{ ...tapHeight, mt: 1 }}>
         규칙 추가
       </Button>
     </Box>

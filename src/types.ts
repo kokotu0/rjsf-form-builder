@@ -11,7 +11,7 @@ import type { ReactNode } from "react"
  * - data 가 평평하다. 섹션은 루트 uiSchema 의 `ui:options.sections` 로만 적는다
  * - 항목마다 `kind` 가 있다. JSON Schema · UI Schema 는 kind 에서 만든다
  * - 항목 키는 `field1`, `field2` … 이다. `FormDefinition.nextKey` 가 다음 번호이고 지운 번호는 다시 쓰지 않는다
- * - 선택지는 `{ value, label }` 이다. 값은 처음 이름으로 정하고 이름을 바꿔도 그대로다
+ * - 선택지는 `{ value, label }` 이다. 저장한 항목은 이름을 바꿔도 값이 그대로다
  * - `extra` 의 `x-` 설정을 항목 스키마에 그대로 싣는다
  * - 양식 규칙 `oneOfRequired` (여럿 중 하나는 필수)
  */
@@ -31,7 +31,7 @@ export type FieldKind =
   | "checkbox"
 
 export interface FieldOption {
-  /** 저장되는 값. 처음 이름으로 정하고 바꾸지 않는다 */
+  /** 저장되는 값. 편집기에서는 저장하기 전까지 이름을 따라가고, 저장한(잠긴) 항목은 바꾸지 않는다 */
   value: string
   /** 화면에 보이는 이름 */
   label: string
@@ -142,7 +142,7 @@ export interface FormSchemas {
 export interface UseFormBuilderOptions {
   /** 키 만들기. 기본은 `field<번호>` */
   keyOf?: (n: number) => string
-  /** 종류를 바꾸지 못하게 할 키와 그 종류. 기본은 처음 정의에 든 항목 */
+  /** 종류를 바꾸지 못하게 할 키와 그 종류. 기본은 처음 정의나 `loadForm` 으로 읽은 정의에 든 항목 */
   locked?: ReadonlyMap<string, FieldKind>
   /** 정의가 바뀔 때마다. 처음 값으로는 부르지 않는다 */
   onChange?: (definition: FormDefinition, schemas: FormSchemas) => void
@@ -161,12 +161,13 @@ export interface UseFormBuilderReturn {
   moveSection: (sectionId: string, direction: "up" | "down") => void
   reorderSection: (activeId: string, overId: string) => void
 
-  /** 키는 그때의 nextKey 로 매긴다 */
+  /** 키는 그때의 nextKey 로 매긴다. `name` 을 주면 그것을 쓰되, 이미 쓰는 키면 번호로 매긴다 */
   addField: (sectionId: string, field?: Partial<FieldDefinition>) => FieldDefinition
+  /** `name` 을 바꾸면 규칙도 따라온다. 잠긴 키, 빈 키, 다른 항목이 쓰는 키로는 바꾸지 않는다 */
   updateField: (sectionId: string, fieldId: string, updates: Partial<FieldDefinition>) => void
   /** 잠긴 키는 바꾸지 않는다 */
   setKind: (fieldId: string, kind: FieldKind) => void
-  /** 지운 항목이 든 규칙도 함께 지운다 */
+  /** 규칙에서도 그 키를 뺀다. 남은 항목이 둘보다 적으면 `checkDefinition` 이 알린다 */
   removeField: (sectionId: string, fieldId: string) => void
   /** 섹션 끝에서 넘어가면 옆 섹션으로 간다 */
   moveField: (sectionId: string, fieldId: string, direction: "up" | "down") => void
@@ -177,8 +178,10 @@ export interface UseFormBuilderReturn {
   toSchemas: () => FormSchemas
   getSection: (sectionId: string) => SectionDefinition | undefined
   getField: (sectionId: string, fieldId: string) => FieldDefinition | undefined
+  /** 빈 정의로. 잠긴 키도 없어진다 */
   reset: () => void
-  loadForm: (form: FormDefinition) => void
+  /** 다른 정의로 갈아 끼운다. 그 안의 항목이 잠긴다. 되돌리기처럼 저장본이 아니면 `locked` 를 따로 준다(예: `builder.locked`) */
+  loadForm: (form: FormDefinition, locked?: ReadonlyMap<string, FieldKind>) => void
 }
 
 // ============ 컴포넌트 ============

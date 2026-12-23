@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from "react"
-import { Box, Button, Checkbox, Collapse, FormControlLabel, IconButton, MenuItem, Stack, TextField, Tooltip, Typography } from "@mui/material"
+import { Box, Button, Checkbox, Collapse, FormControlLabel, MenuItem, Stack, TextField, Tooltip, Typography } from "@mui/material"
 
 import { hasOptions } from "../compile"
 import { KIND_LABELS, SELECT_DISPLAY_LABELS, TYPED_KINDS } from "../constants"
 import type { FieldDefinition, FieldKind, FieldOption } from "../types"
 import { useIcons } from "./icons"
+import { DragHandle, ToolButton, tapHeight } from "./parts"
 
 export interface FieldEditorProps {
   field: FieldDefinition
@@ -28,10 +29,14 @@ export interface FieldEditorProps {
 
 const numberOrUndefined = (text: string) => (text.trim() === "" || isNaN(Number(text)) ? undefined : Number(text))
 
-function OptionsEditor({ options, onChange }: { options: FieldOption[]; onChange: (options: FieldOption[]) => void }) {
+/** `fixed` 는 저장한 항목이다. 이름을 바꿔도 값은 그대로 둔다 */
+function OptionsEditor({ options, fixed, onChange }: { options: FieldOption[]; fixed?: boolean; onChange: (options: FieldOption[]) => void }) {
   const icons = useIcons()
   const [draft, setDraft] = useState("")
   const taken = options.some((o) => o.value === draft.trim())
+  // 저장하기 전에는 값이 이름을 따라간다. 처음 넣어 주는 "선택 1" 이 값으로 굳지 않게
+  const rename = (o: FieldOption, label: string): FieldOption => ({ value: !fixed && o.value === o.label.trim() ? label.trim() : o.value, label })
+  const twin = (o: FieldOption) => options.some((x) => x !== o && x.value === o.value)
   const add = () => {
     const label = draft.trim()
     if (!label || taken) return
@@ -40,30 +45,31 @@ function OptionsEditor({ options, onChange }: { options: FieldOption[]; onChange
   }
   return (
     <Box>
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="caption" sx={{ color: "text.secondary" }}>
         선택지
       </Typography>
       <Stack spacing={0.75} sx={{ mt: 0.5 }}>
         {options.map((o, i) => (
-          <Stack key={`${o.value}-${i}`} direction="row" spacing={1} alignItems="center">
+          <Stack key={i} direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
             <TextField
               size="small"
               value={o.label}
-              onChange={(e) => onChange(options.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
+              onChange={(e) => onChange(options.map((x, j) => (j === i ? rename(x, e.target.value) : x)))}
               sx={{ flex: 1 }}
               slotProps={{ htmlInput: { "aria-label": `선택지 ${i + 1}` } }}
-              helperText={o.label.trim() !== o.value ? `저장하는 값: ${o.value}` : undefined}
+              error={!o.label.trim() || twin(o)}
+              helperText={twin(o) ? "같은 선택지가 있습니다." : o.label.trim() !== o.value ? `저장하는 값: ${o.value}` : undefined}
             />
             <Tooltip title="선택지 빼기">
-              <span>
-                <IconButton size="small" aria-label="선택지 빼기" disabled={options.length <= 1} onClick={() => onChange(options.filter((_, j) => j !== i))}>
+              <Box component="span" sx={{ display: "flex", alignItems: "center", height: 40 }}>
+                <ToolButton aria-label="선택지 빼기" disabled={options.length <= 1} onClick={() => onChange(options.filter((_, j) => j !== i))}>
                   {icons.remove}
-                </IconButton>
-              </span>
+                </ToolButton>
+              </Box>
             </Tooltip>
           </Stack>
         ))}
-        <Stack direction="row" spacing={1} alignItems="flex-start">
+        <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
           <TextField
             size="small"
             placeholder="선택지 이름"
@@ -120,11 +126,11 @@ export const FieldEditor = ({
       onClick={onSelect}
       sx={{ border: 1, borderColor: isSelected ? "primary.main" : "divider", borderRadius: 1, bgcolor: "background.paper", mb: 1, overflow: "hidden" }}
     >
-      <Stack direction="row" alignItems="center" spacing={0.5} sx={{ pl: 0.5, pr: 0.5, py: 0.5, minHeight: 44 }}>
+      <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", p: 0.5, minHeight: 44 }}>
         {dragHandleProps && (
-          <Box {...dragHandleProps} aria-label="끌어서 옮기기" sx={{ display: "flex", color: "text.disabled", cursor: "grab", p: 0.5 }} onClick={(e) => e.stopPropagation()}>
+          <DragHandle {...dragHandleProps} aria-label="끌어서 옮기기" onClick={(e) => e.stopPropagation()}>
             {icons.drag}
-          </Box>
+          </DragHandle>
         )}
         <Box
           role="button"
@@ -132,37 +138,42 @@ export const FieldEditor = ({
           aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
           onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setExpanded((v) => !v))}
-          sx={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 1, cursor: "pointer", py: 0.5, pl: dragHandleProps ? 0 : 1 }}
+          sx={{ ...tapHeight, flex: 1, minWidth: 0, display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", columnGap: 1, cursor: "pointer", py: 0.5, pl: dragHandleProps ? 0 : 1 }}
         >
-          <Typography variant="body2" fontWeight={500} noWrap sx={{ minWidth: 0 }}>
+          {/* 자리가 모자라면 제목은 온전히 두고 나머지가 아랫줄로 내려간다 */}
+          <Typography variant="body2" noWrap sx={{ fontWeight: 500, minWidth: 0, maxWidth: "100%" }}>
             {field.schema.title.trim() || "제목 없음"}
           </Typography>
-          {field.required && (
-            <Typography variant="caption" color="error.main" sx={{ flexShrink: 0 }}>
-              필수
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
+            {field.required && (
+              <Typography variant="caption" sx={{ color: "error.main", flexShrink: 0 }}>
+                필수
+              </Typography>
+            )}
+            <Typography variant="caption" noWrap sx={{ color: "text.secondary", flexShrink: 0 }}>
+              {KIND_LABELS[kind]}
             </Typography>
-          )}
-          <Typography variant="caption" color="text.secondary" noWrap sx={{ flexShrink: 0 }}>
-            {KIND_LABELS[kind]}
-          </Typography>
-          {showKey && (
-            <Typography variant="caption" color="text.disabled" sx={{ fontFamily: "monospace", flexShrink: 0 }}>
-              {field.name}
-            </Typography>
-          )}
+            {showKey && (
+              <Typography variant="caption" noWrap sx={{ color: "text.disabled", fontFamily: "monospace", minWidth: 0 }}>
+                {field.name}
+              </Typography>
+            )}
+          </Stack>
         </Box>
-        <IconButton size="small" aria-label="위로" disabled={isFirst} onClick={(e) => (e.stopPropagation(), onMove(sectionId, field.id, "up"))}>
-          {icons.up}
-        </IconButton>
-        <IconButton size="small" aria-label="아래로" disabled={isLast} onClick={(e) => (e.stopPropagation(), onMove(sectionId, field.id, "down"))}>
-          {icons.down}
-        </IconButton>
-        <IconButton size="small" aria-label="항목 지우기" onClick={(e) => (e.stopPropagation(), onRemove(sectionId, field.id))}>
-          {icons.remove}
-        </IconButton>
-        <IconButton size="small" aria-label={expanded ? "접기" : "펼치기"} onClick={(e) => (e.stopPropagation(), setExpanded((v) => !v))}>
+        <Stack direction="row" spacing={0.5} sx={{ display: { xs: "none", sm: "flex" } }}>
+          <ToolButton aria-label="위로" disabled={isFirst} onClick={(e) => (e.stopPropagation(), onMove(sectionId, field.id, "up"))}>
+            {icons.up}
+          </ToolButton>
+          <ToolButton aria-label="아래로" disabled={isLast} onClick={(e) => (e.stopPropagation(), onMove(sectionId, field.id, "down"))}>
+            {icons.down}
+          </ToolButton>
+          <ToolButton aria-label="항목 지우기" onClick={(e) => (e.stopPropagation(), onRemove(sectionId, field.id))}>
+            {icons.remove}
+          </ToolButton>
+        </Stack>
+        <ToolButton aria-label={expanded ? "접기" : "펼치기"} onClick={(e) => (e.stopPropagation(), setExpanded((v) => !v))}>
           {expanded ? icons.collapse : icons.expand}
-        </IconButton>
+        </ToolButton>
       </Stack>
 
       <Collapse in={expanded} unmountOnExit>
@@ -223,11 +234,24 @@ export const FieldEditor = ({
             </TextField>
           )}
 
-          {hasOptions(kind) && <OptionsEditor options={field.schema.options ?? []} onChange={(options) => setSchema({ options })} />}
+          {hasOptions(kind) && <OptionsEditor options={field.schema.options ?? []} fixed={locked} onChange={(options) => setSchema({ options })} />}
 
-          <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
+          <Stack direction="row" spacing={2} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }}>
             <FormControlLabel control={<Checkbox size="small" checked={field.required} onChange={(e) => update({ required: e.target.checked })} />} label={<Typography variant="body2">필수</Typography>} />
             {renderExtra?.(field, update)}
+          </Stack>
+
+          {/* 좁은 화면에서는 머리 줄의 자리를 제목에 주고 단추를 여기로 내린다 */}
+          <Stack direction="row" spacing={1} useFlexGap sx={{ display: { xs: "flex", sm: "none" }, borderTop: 1, borderColor: "divider", pt: 1 }}>
+            <Button size="small" startIcon={icons.up} disabled={isFirst} onClick={(e) => (e.stopPropagation(), onMove(sectionId, field.id, "up"))} sx={tapHeight}>
+              위로
+            </Button>
+            <Button size="small" startIcon={icons.down} disabled={isLast} onClick={(e) => (e.stopPropagation(), onMove(sectionId, field.id, "down"))} sx={tapHeight}>
+              아래로
+            </Button>
+            <Button size="small" color="error" startIcon={icons.remove} onClick={(e) => (e.stopPropagation(), onRemove(sectionId, field.id))} sx={{ ...tapHeight, ml: "auto" }}>
+              항목 지우기
+            </Button>
           </Stack>
         </Stack>
       </Collapse>

@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react"
 import {
   Add as AddIcon,
-  DeleteOutline as DeleteIcon,
+  DeleteOutlined as DeleteIcon,
   KeyboardArrowUp as UpIcon,
   KeyboardArrowDown as DownIcon,
   DragIndicator as DragIcon,

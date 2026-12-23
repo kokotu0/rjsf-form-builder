@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from "react"
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core"
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable"
-import { Box, Button, IconButton, MenuItem, Stack, TextField, Typography } from "@mui/material"
+import { Box, Button, MenuItem, Stack, TextField, Typography } from "@mui/material"
 
 import { GRID_CHOICES, SECTION_TYPE_LABELS } from "../constants"
 import type { FieldDefinition, FieldKind, ImageContent, SectionDefinition, SectionType } from "../types"
 import { ImageModal } from "./ImageModal"
 import { SortableFieldEditor } from "./SortableFieldEditor"
 import { useIcons } from "./icons"
+import { DragHandle, ToolButton, tapHeight } from "./parts"
 
 export interface SectionEditorProps {
   section: SectionDefinition
@@ -77,16 +78,17 @@ export const SectionEditor = ({
 
   return (
     <Box sx={{ border: 1, borderColor: "divider", borderRadius: 1.5, bgcolor: "background.default", p: 1.5, mb: 2 }}>
-      <Stack direction="row" spacing={0.5} alignItems="flex-start" sx={{ mb: 1 }}>
+      {/* 좁은 화면에서는 손잡이와 단추가 윗줄로 가고 입력이 폭을 다 쓴다 */}
+      <Box sx={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr) auto", gridTemplateAreas: { xs: '"drag . tools" "form form form"', sm: '"drag form tools"' }, columnGap: 0.5, rowGap: 0.5, alignItems: "start", mb: 1 }}>
         {dragHandleProps && (
-          <Box {...dragHandleProps} aria-label="섹션 끌어서 옮기기" sx={{ display: "flex", color: "text.disabled", cursor: "grab", p: 0.5, mt: 0.75 }}>
+          <DragHandle {...dragHandleProps} aria-label="섹션 끌어서 옮기기" sx={{ gridArea: "drag", mt: { sm: 0.75 } }}>
             {icons.drag}
-          </Box>
+          </DragHandle>
         )}
-        <Stack spacing={1} sx={{ flex: 1, minWidth: 0 }}>
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+        <Stack spacing={1} sx={{ gridArea: "form", minWidth: 0 }}>
+          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
             {sectionTypes.length > 1 && (
-              <TextField select size="small" label="섹션 종류" value={section.type} onChange={(e) => onUpdate(section.id, { type: e.target.value as SectionType })} sx={{ minWidth: 110 }}>
+              <TextField select size="small" label="섹션 종류" value={section.type} onChange={(e) => onUpdate(section.id, { type: e.target.value as SectionType })} sx={{ flex: "1 1 110px" }}>
                 {sectionTypes.map((t) => (
                   <MenuItem key={t} value={t}>
                     {SECTION_TYPE_LABELS[t]}
@@ -94,7 +96,7 @@ export const SectionEditor = ({
                 ))}
               </TextField>
             )}
-            <TextField size="small" label="섹션 제목" placeholder="비워 두면 제목 없이 보입니다" value={section.title} onChange={(e) => onUpdate(section.id, { title: e.target.value })} sx={{ flex: 1 }} />
+            <TextField size="small" label="섹션 제목" placeholder="비워 두면 제목 없이 보입니다" value={section.title} onChange={(e) => onUpdate(section.id, { title: e.target.value })} sx={{ flex: "6 1 180px" }} />
             {section.type !== "description" && (
               <TextField
                 select
@@ -102,7 +104,7 @@ export const SectionEditor = ({
                 label={section.type === "image" ? "크기" : "한 줄에"}
                 value={section.ui.grid ?? 1}
                 onChange={(e) => onUpdate(section.id, { ui: { ...section.ui, grid: Number(e.target.value) } })}
-                sx={{ minWidth: 100 }}
+                sx={{ flex: "1 1 100px" }}
               >
                 {GRID_CHOICES.map((n) => (
                   <MenuItem key={n} value={n}>
@@ -123,21 +125,23 @@ export const SectionEditor = ({
             />
           )}
         </Stack>
-        <IconButton size="small" aria-label="섹션 위로" disabled={isFirst} onClick={() => onMove(section.id, "up")}>
-          {icons.up}
-        </IconButton>
-        <IconButton size="small" aria-label="섹션 아래로" disabled={isLast} onClick={() => onMove(section.id, "down")}>
-          {icons.down}
-        </IconButton>
-        <IconButton size="small" aria-label="섹션 지우기" disabled={!canRemove} onClick={() => onRemove(section.id)}>
-          {icons.remove}
-        </IconButton>
-      </Stack>
+        <Stack direction="row" spacing={0.5} sx={{ gridArea: "tools" }}>
+          <ToolButton aria-label="섹션 위로" disabled={isFirst} onClick={() => onMove(section.id, "up")}>
+            {icons.up}
+          </ToolButton>
+          <ToolButton aria-label="섹션 아래로" disabled={isLast} onClick={() => onMove(section.id, "down")}>
+            {icons.down}
+          </ToolButton>
+          <ToolButton aria-label="섹션 지우기" disabled={!canRemove} onClick={() => onRemove(section.id)}>
+            {icons.remove}
+          </ToolButton>
+        </Stack>
+      </Box>
 
       {section.type === "fields" && (
         <>
           {section.fields.length === 0 ? (
-            <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: "center" }}>
+            <Typography variant="body2" sx={{ color: "text.secondary", py: 2, textAlign: "center" }}>
               항목이 없습니다.
             </Typography>
           ) : (
@@ -166,7 +170,7 @@ export const SectionEditor = ({
               </SortableContext>
             </DndContext>
           )}
-          <Button size="small" startIcon={icons.add} onClick={() => onAddField(section.id)}>
+          <Button size="small" startIcon={icons.add} onClick={() => onAddField(section.id)} sx={tapHeight}>
             항목 추가
           </Button>
         </>
@@ -175,7 +179,7 @@ export const SectionEditor = ({
       {section.type === "image" && (
         <Box>
           {imageSrc && <Box component="img" src={imageSrc} alt={image?.alt ?? ""} sx={{ display: "block", maxWidth: "100%", maxHeight: 200, borderRadius: 1, mb: 1 }} />}
-          <Button size="small" variant="outlined" onClick={() => setImageOpen(true)}>
+          <Button size="small" variant="outlined" onClick={() => setImageOpen(true)} sx={tapHeight}>
             {imageSrc ? "이미지 바꾸기" : "이미지 넣기"}
           </Button>
           <ImageModal open={imageOpen} onClose={() => setImageOpen(false)} onSave={(content) => onUpdate(section.id, { content })} initialContent={image} />
