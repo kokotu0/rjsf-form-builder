@@ -130,7 +130,7 @@ const FormBuilder = ({
         </DndContext>
 
         <Stack direction="row" spacing={1} sx={{ mb: showRules ? 3 : 0 }}>
-          <Button size="small" variant="outlined" startIcon={mergedIcons.add} onClick={() => builder.addSection({ type: sectionTypes.includes("fields") ? "fields" : sectionTypes[0] })} sx={tapHeight}>
+          <Button size="small" variant="outlined" startIcon={mergedIcons.add} onClick={() => builder.addSection({ type: sectionTypes.includes("fields") ? "fields" : (sectionTypes[0] ?? "fields") })} sx={tapHeight}>
             섹션 추가
           </Button>
         </Stack>

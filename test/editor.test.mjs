@@ -186,10 +186,12 @@ test("kinds · sectionTypes 로 좁히면 새로 더하는 것도 그 안에서 
   // 저장한 섹션의 종류가 목록에 없어도 비어 보이지 않는다
   assert.deepEqual([...view.host.querySelectorAll("[role=combobox]")].filter((e) => e.textContent === "이미지").length, 1)
   await view.close()
-  const only = await drawEditor({ initial: contact(), props: { sectionTypes: ["description"] } })
-  await only.click(only.button("섹션 추가"))
-  assert.equal(only.builder.form.sections.at(-1).type, "description")
-  await only.close()
+  for (const [sectionTypes, type] of [[["description"], "description"], [[], "fields"]]) {
+    const only = await drawEditor({ initial: contact(), props: { sectionTypes } })
+    await only.click(only.button("섹션 추가"))
+    assert.equal(only.builder.form.sections.at(-1).type, type)
+    await only.close()
+  }
 })
 
 test("onChange 는 builder 를 넘겨도 고칠 때마다 부른다", async () => {
