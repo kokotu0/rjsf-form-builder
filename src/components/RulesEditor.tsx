@@ -25,7 +25,7 @@ export const RulesEditor = ({ rules, fields, onChange }: RulesEditorProps) => {
       </Typography>
       <Stack spacing={1}>
         {rules.map((rule, i) => (
-          <Stack key={i} direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "flex-start" }} sx={{ border: 1, borderColor: "divider", borderRadius: 1, p: 1.25, bgcolor: "background.paper" }}>
+          <Stack key={i} direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "flex-start" }, border: 1, borderColor: "divider", borderRadius: 1, p: 1.25, bgcolor: "background.paper" }}>
             <TextField
               select
               size="small"

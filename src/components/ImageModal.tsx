@@ -114,7 +114,7 @@ export const ImageModal = ({ open, onClose, onSave, initialContent }: ImageModal
               textAlign: "center",
             }}
           >
-            <Typography variant="caption" color="text.secondary" display="block" mb={1}>
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1 }}>
               미리보기
             </Typography>
             <Box
