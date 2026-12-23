@@ -48,7 +48,7 @@ FormDefinition { id, nextKey, sections, rules }
 - **키는 `field1`, `field2` … 입니다.** `nextKey` 가 다음 번호이고 지운 번호는 다시 쓰지 않습니다.
   `useFormBuilder(정의, { keyOf })` 로 키 만드는 법을 바꿀 수 있습니다.
 - **`kind`** 가 항목 종류입니다: `text` `textarea` `phone` `email` `number` `integer` `date` `select` `multiselect` `checkbox`.
-- **선택지는 `{ value, label }` 입니다.** 값은 처음 이름으로 정하고, 이름을 바꿔도 값은 그대로입니다.
+- **선택지는 `{ value, label }` 입니다.** 저장하기 전에는 값이 이름을 따라가고, 저장한(잠긴) 항목은 이름을 바꿔도 값이 그대로입니다.
   `select` 는 `oneOf: [{ const, title }]`, `multiselect` 는 `items.oneOf` 와 `uniqueItems` 로 바뀝니다.
 - **루트 `required`** 는 항목의 `required` 에서 만듭니다.
 - **`extra`** 의 `x-` 로 시작하는 설정을 항목 스키마에 그대로 싣습니다. 예: `{ "x-summary": "lead" }`.
@@ -73,7 +73,9 @@ FormDefinition { id, nextKey, sections, rules }
 />
 ```
 
-- 처음 정의에 든 항목(저장한 항목)은 종류를 바꾸지 못합니다. `useFormBuilder(정의, { locked })` 로 직접 정할 수 있습니다.
+- 처음 정의나 `loadForm(정의)` 으로 읽은 정의에 든 항목(저장한 항목)은 잠깁니다. 종류와 키를 바꾸지 못하고, 선택지 이름을 바꿔도 값이 그대로입니다.
+  `useFormBuilder(정의, { locked })` 나 `loadForm(정의, locked)` 로 직접 정할 수 있습니다. 되돌리기에는 `loadForm(이전정의, builder.locked)` 를 씁니다.
+- 키는 겹치지 않습니다. `updateField` 로 키(`name`)를 바꾸면 규칙도 따라오고, 비었거나 다른 항목이 쓰는 키로는 바뀌지 않습니다.
 - 섹션을 지우면 항목은 옆 섹션으로 옮깁니다. 항목을 지우면 규칙에서도 빠집니다.
 - 저장 전에 `checkDefinition(builder.form)` 으로 빈 제목, 겹치는 선택지, 항목이 둘 아래인 규칙을 찾습니다.
 

@@ -29,10 +29,14 @@ export interface FieldEditorProps {
 
 const numberOrUndefined = (text: string) => (text.trim() === "" || isNaN(Number(text)) ? undefined : Number(text))
 
-function OptionsEditor({ options, onChange }: { options: FieldOption[]; onChange: (options: FieldOption[]) => void }) {
+/** `fixed` 는 저장한 항목이다. 이름을 바꿔도 값은 그대로 둔다 */
+function OptionsEditor({ options, fixed, onChange }: { options: FieldOption[]; fixed?: boolean; onChange: (options: FieldOption[]) => void }) {
   const icons = useIcons()
   const [draft, setDraft] = useState("")
   const taken = options.some((o) => o.value === draft.trim())
+  // 저장하기 전에는 값이 이름을 따라간다. 처음 넣어 주는 "선택 1" 이 값으로 굳지 않게
+  const rename = (o: FieldOption, label: string): FieldOption => ({ value: !fixed && o.value === o.label.trim() ? label.trim() : o.value, label })
+  const twin = (o: FieldOption) => options.some((x) => x !== o && x.value === o.value)
   const add = () => {
     const label = draft.trim()
     if (!label || taken) return
@@ -46,14 +50,15 @@ function OptionsEditor({ options, onChange }: { options: FieldOption[]; onChange
       </Typography>
       <Stack spacing={0.75} sx={{ mt: 0.5 }}>
         {options.map((o, i) => (
-          <Stack key={`${o.value}-${i}`} direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
+          <Stack key={i} direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
             <TextField
               size="small"
               value={o.label}
-              onChange={(e) => onChange(options.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
+              onChange={(e) => onChange(options.map((x, j) => (j === i ? rename(x, e.target.value) : x)))}
               sx={{ flex: 1 }}
               slotProps={{ htmlInput: { "aria-label": `선택지 ${i + 1}` } }}
-              helperText={o.label.trim() !== o.value ? `저장하는 값: ${o.value}` : undefined}
+              error={!o.label.trim() || twin(o)}
+              helperText={twin(o) ? "같은 선택지가 있습니다." : o.label.trim() !== o.value ? `저장하는 값: ${o.value}` : undefined}
             />
             <Tooltip title="선택지 빼기">
               <Box component="span" sx={{ display: "flex", alignItems: "center", height: 40 }}>
@@ -229,7 +234,7 @@ export const FieldEditor = ({
             </TextField>
           )}
 
-          {hasOptions(kind) && <OptionsEditor options={field.schema.options ?? []} onChange={(options) => setSchema({ options })} />}
+          {hasOptions(kind) && <OptionsEditor options={field.schema.options ?? []} fixed={locked} onChange={(options) => setSchema({ options })} />}
 
           <Stack direction="row" spacing={2} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }}>
             <FormControlLabel control={<Checkbox size="small" checked={field.required} onChange={(e) => update({ required: e.target.checked })} />} label={<Typography variant="body2">필수</Typography>} />
