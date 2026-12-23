@@ -4,7 +4,7 @@
 편집기(`FormBuilder`), 정의를 다루는 훅(`useFormBuilder`), 정의를 JSON Schema · UI Schema 로 바꾸는 순수 함수(`compileDefinition`),
 저장한 양식을 그리는 `FormView` 가 들어 있습니다.
 
-React 18 · 19, MUI 6 · 7, RJSF 6.
+React 18 · 19, MUI 7 · 9, RJSF 6. MUI 6 은 `@rjsf/mui` 6 이 받지 않아 함께 설치되지 않습니다.
 
 ## 설치
 

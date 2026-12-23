@@ -77,7 +77,7 @@ export const SectionEditor = ({
 
   return (
     <Box sx={{ border: 1, borderColor: "divider", borderRadius: 1.5, bgcolor: "background.default", p: 1.5, mb: 2 }}>
-      <Stack direction="row" spacing={0.5} alignItems="flex-start" sx={{ mb: 1 }}>
+      <Stack direction="row" spacing={0.5} sx={{ alignItems: "flex-start", mb: 1 }}>
         {dragHandleProps && (
           <Box {...dragHandleProps} aria-label="섹션 끌어서 옮기기" sx={{ display: "flex", color: "text.disabled", cursor: "grab", p: 0.5, mt: 0.75 }}>
             {icons.drag}
@@ -137,7 +137,7 @@ export const SectionEditor = ({
       {section.type === "fields" && (
         <>
           {section.fields.length === 0 ? (
-            <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: "center" }}>
+            <Typography variant="body2" sx={{ color: "text.secondary", py: 2, textAlign: "center" }}>
               항목이 없습니다.
             </Typography>
           ) : (

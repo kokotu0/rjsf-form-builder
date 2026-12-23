@@ -40,12 +40,12 @@ function OptionsEditor({ options, onChange }: { options: FieldOption[]; onChange
   }
   return (
     <Box>
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="caption" sx={{ color: "text.secondary" }}>
         선택지
       </Typography>
       <Stack spacing={0.75} sx={{ mt: 0.5 }}>
         {options.map((o, i) => (
-          <Stack key={`${o.value}-${i}`} direction="row" spacing={1} alignItems="center">
+          <Stack key={`${o.value}-${i}`} direction="row" spacing={1} sx={{ alignItems: "center" }}>
             <TextField
               size="small"
               value={o.label}
@@ -63,7 +63,7 @@ function OptionsEditor({ options, onChange }: { options: FieldOption[]; onChange
             </Tooltip>
           </Stack>
         ))}
-        <Stack direction="row" spacing={1} alignItems="flex-start">
+        <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
           <TextField
             size="small"
             placeholder="선택지 이름"
@@ -120,7 +120,7 @@ export const FieldEditor = ({
       onClick={onSelect}
       sx={{ border: 1, borderColor: isSelected ? "primary.main" : "divider", borderRadius: 1, bgcolor: "background.paper", mb: 1, overflow: "hidden" }}
     >
-      <Stack direction="row" alignItems="center" spacing={0.5} sx={{ pl: 0.5, pr: 0.5, py: 0.5, minHeight: 44 }}>
+      <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", pl: 0.5, pr: 0.5, py: 0.5, minHeight: 44 }}>
         {dragHandleProps && (
           <Box {...dragHandleProps} aria-label="끌어서 옮기기" sx={{ display: "flex", color: "text.disabled", cursor: "grab", p: 0.5 }} onClick={(e) => e.stopPropagation()}>
             {icons.drag}
@@ -134,19 +134,19 @@ export const FieldEditor = ({
           onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setExpanded((v) => !v))}
           sx={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 1, cursor: "pointer", py: 0.5, pl: dragHandleProps ? 0 : 1 }}
         >
-          <Typography variant="body2" fontWeight={500} noWrap sx={{ minWidth: 0 }}>
+          <Typography variant="body2" noWrap sx={{ fontWeight: 500, minWidth: 0 }}>
             {field.schema.title.trim() || "제목 없음"}
           </Typography>
           {field.required && (
-            <Typography variant="caption" color="error.main" sx={{ flexShrink: 0 }}>
+            <Typography variant="caption" sx={{ color: "error.main", flexShrink: 0 }}>
               필수
             </Typography>
           )}
-          <Typography variant="caption" color="text.secondary" noWrap sx={{ flexShrink: 0 }}>
+          <Typography variant="caption" noWrap sx={{ color: "text.secondary", flexShrink: 0 }}>
             {KIND_LABELS[kind]}
           </Typography>
           {showKey && (
-            <Typography variant="caption" color="text.disabled" sx={{ fontFamily: "monospace", flexShrink: 0 }}>
+            <Typography variant="caption" sx={{ color: "text.disabled", fontFamily: "monospace", flexShrink: 0 }}>
               {field.name}
             </Typography>
           )}
@@ -225,7 +225,7 @@ export const FieldEditor = ({
 
           {hasOptions(kind) && <OptionsEditor options={field.schema.options ?? []} onChange={(options) => setSchema({ options })} />}
 
-          <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
+          <Stack direction="row" spacing={2} useFlexGap sx={{ alignItems: "center", flexWrap: "wrap" }}>
             <FormControlLabel control={<Checkbox size="small" checked={field.required} onChange={(e) => update({ required: e.target.checked })} />} label={<Typography variant="body2">필수</Typography>} />
             {renderExtra?.(field, update)}
           </Stack>

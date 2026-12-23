@@ -70,7 +70,7 @@ function Playground({ initial, onSave, onStart }: { initial?: FormDefinition; on
 
   return (
     <Box sx={{ p: 2 }}>
-      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 2 }}>
         <Typography variant="h6" sx={{ mr: 2 }}>
           rjsf-form-builder 시험장
         </Typography>
@@ -83,7 +83,7 @@ function Playground({ initial, onSave, onStart }: { initial?: FormDefinition; on
         <Button size="small" onClick={() => onStart(emptyDefinition())}>
           빈 양식으로
         </Button>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{ color: "text.secondary" }}>
           잠긴 항목 {builder.locked.size}개
         </Typography>
       </Stack>
@@ -100,7 +100,7 @@ function Playground({ initial, onSave, onStart }: { initial?: FormDefinition; on
           {tab === 0 && (
             <>
               <FormView ref={view} schema={builder.schemas.jsonSchema} uiSchema={builder.schemas.uiSchema} formData={data} onChange={setData} />
-              <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 2 }}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center", mt: 2 }}>
                 <Button size="small" variant="outlined" onClick={() => setChecked(view.current?.validate() ?? false)}>
                   검사
                 </Button>
@@ -108,7 +108,7 @@ function Playground({ initial, onSave, onStart }: { initial?: FormDefinition; on
                   입력 비우기
                 </Button>
                 {checked !== null && (
-                  <Typography variant="body2" color={checked ? "success.main" : "error.main"}>
+                  <Typography variant="body2" sx={{ color: checked ? "success.main" : "error.main" }}>
                     {checked ? "통과" : "오류가 있습니다"}
                   </Typography>
                 )}

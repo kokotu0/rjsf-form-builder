@@ -20,7 +20,7 @@ function Heading({ title, description }: { title?: string; description?: string 
         </Typography>
       )}
       {description && (
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5, whiteSpace: "pre-wrap" }}>
+        <Typography variant="body2" sx={{ color: "text.secondary", mb: 1.5, whiteSpace: "pre-wrap" }}>
           {description}
         </Typography>
       )}
